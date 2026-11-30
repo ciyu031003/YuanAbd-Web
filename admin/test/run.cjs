@@ -740,6 +740,25 @@ test("第六轮：图注/来源编辑、图片排序、上传重试、公式模�
   assert.match(html, /微软官方文档/);
 });
 
+test("第七轮：图片放大查看、拖拽指示线、公式历史/收藏、粘贴引导", function () {
+  const fsx = fs.readFileSync(path.join(__dirname, "..", "public", "editor.js"), "utf8");
+  ["openImageView", "drop-before", "drop-after", "moveImageTo", "FORMULA_KEY", "fx-paste-tip-v1", "data-formula-use"]
+    .forEach(function (k) { assert.ok(fsx.indexOf(k) >= 0, "editor.js 缺少 " + k); });
+  assert.match(fsx, /localStorage/, "公式历史应持久化到 localStorage");
+
+  const editor = views.editorPage({
+    isExisting: false, meta: { version: "1.0", risk: "需谨慎", difficulty: "入门" },
+    body: "## 一句话结论\n\n内容\n", slug: "demo", csrf: "c",
+    taxonomy: { domains: [{ id: "win", name: "Windows", cats: [{ id: "c1", name: "网络" }] }],
+      enums: { risk: ["需谨慎"], difficulty: ["入门"], sourceType: ["官方文档"] } },
+    mediaItems: []
+  });
+  assert.match(editor, /id="fx-img-view"/, "需要图片放大查看弹层");
+  assert.match(editor, /id="fx-formula-recent"/, "需要公式最近使用");
+  assert.match(editor, /id="fx-formula-fav"/, "需要公式收藏");
+  assert.match(editor, /data-formula-fav-add/);
+});
+
 test("编辑器：全屏分栏（左原文可编辑 / 右实时渲染）结构与脚本", function () {
   const html = views.editorPage({
     isExisting: false, meta: { version: "1.0", risk: "需谨慎", difficulty: "入门" },

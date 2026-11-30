@@ -2189,6 +2189,13 @@ function editorPage(opts) {
           '<button class="btn btn--sm btn--ghost" type="button" data-tex="x^{2}">上标</button>' +
           '<button class="btn btn--sm btn--ghost" type="button" data-tex="\\alpha \\beta \\gamma">希腊字母</button>' +
         "</div>" +
+        '<div class="fx-formula__saved">' +
+          '<div class="fx-formula__savedhd"><span>最近使用</span>' +
+            '<button class="btn btn--sm btn--ghost" type="button" data-formula-fav-add title="把当前公式加入收藏">' + icon("star", 13) + " 收藏当前</button></div>" +
+          '<div class="fx-formula__chips" id="fx-formula-recent"><span class="muted">还没有最近使用的公式</span></div>' +
+          '<div class="fx-formula__savedhd"><span>我的收藏</span></div>' +
+          '<div class="fx-formula__chips" id="fx-formula-fav"><span class="muted">收藏常用公式，下次一键插入</span></div>' +
+        "</div>" +
         '<div class="fx-formula__mode" role="radiogroup" aria-label="公式排版">' +
           '<label><input type="radio" name="fx-formula-mode" value="inline" checked> 行内公式 <code>$…$</code></label>' +
           '<label><input type="radio" name="fx-formula-mode" value="block"> 独立公式 <code>$$…$$</code></label>' +
@@ -2217,6 +2224,21 @@ function editorPage(opts) {
         '<button class="btn btn--sm" type="button" data-media-close>取消</button></footer>' +
     "</dialog>" +
 
+    /* 图片放大查看：点缩略图先看大图，再决定是否编辑说明 */
+    '<dialog id="fx-img-view" class="fx-dialog fx-img-view" aria-labelledby="fx-img-view-title">' +
+      '<header class="fx-dialog__hd"><h2 id="fx-img-view-title">查看图片</h2>' +
+        '<button class="btn btn--sm" type="button" data-img-view-close>关闭（Esc）</button></header>' +
+      '<div class="fx-dialog__bd">' +
+        '<div class="fx-img-view__frame"><img id="fx-img-view-img" alt="" loading="lazy"></div>' +
+        '<p class="fx-img-view__meta" id="fx-img-view-meta"></p>' +
+        '<p class="muted" id="fx-img-view-path" style="margin:0;font-size:11.5px;word-break:break-all"></p>' +
+      "</div>" +
+      '<footer class="fx-dialog__ft">' +
+        '<a class="btn btn--sm btn--ghost" id="fx-img-view-open" href="#" target="_blank" rel="noopener">打开原图</a>' +
+        '<button class="btn btn--sm" type="button" data-img-view-close>关闭</button>' +
+        '<button class="btn btn--sm btn--primary" type="button" data-img-view-edit>编辑说明</button></footer>' +
+    "</dialog>" +
+
     /* 图注 / 来源编辑（公众号式图片说明） */
     '<dialog id="fx-img-meta" class="fx-dialog fx-img-meta" aria-labelledby="fx-img-meta-title">' +
       '<header class="fx-dialog__hd"><h2 id="fx-img-meta-title">图片说明</h2>' +
@@ -2241,6 +2263,7 @@ function editorPage(opts) {
       '<span data-icon="down">' + icon("chevronDown", 15) + "</span>" +
       '<span data-icon="retry">' + icon("upload", 15) + "</span>" +
       '<span data-icon="image">' + icon("imagePlus", 15) + "</span>" +
+      '<span data-icon="close">' + icon("close", 12) + "</span>" +
     "</template>" +
 
     '<template id="src-type-options">' + typeOptionsHtml + "</template>";

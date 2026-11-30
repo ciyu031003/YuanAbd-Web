@@ -1689,3 +1689,52 @@ body.fs-open{overflow:hidden}
 .fx-img-meta .fx-dialog__bd{gap:6px}
 .fx-img-meta input{font-size:13px}
 .fx-img-meta label{font-size:12px;font-weight:600}
+
+/* =============================================================================
+   2026-11-30 · 拖拽指示线 / 图片放大查看 / 公式历史与收藏
+   ============================================================================= */
+.fx-up{position:relative}
+.fx-up.drop-before::before,
+.fx-up.drop-after::after{
+  content:"";position:absolute;left:0;right:0;height:3px;border-radius:2px;
+  background:var(--accent);z-index:2;box-shadow:0 0 0 2px var(--accent-weak);
+}
+.fx-up.drop-before::before{top:-6px}
+.fx-up.drop-after::after{bottom:-6px}
+.fx-up.is-over{outline:none}
+
+/* 图片放大查看 */
+.fx-img-view{width:min(880px,calc(100vw - 32px))}
+.fx-img-view__frame{
+  background:var(--surface-2);border:1px solid var(--line);border-radius:12px;padding:8px;
+  display:flex;justify-content:center;align-items:center;max-height:56vh;overflow:auto;
+}
+.fx-img-view__frame img{max-width:100%;max-height:52vh;object-fit:contain;border-radius:8px;background:#fff}
+.fx-img-view__meta{margin:0;font-size:12.5px;color:var(--ink-2)}
+
+/* 公式历史 / 收藏 */
+.fx-formula__saved{display:flex;flex-direction:column;gap:6px;margin-top:2px}
+.fx-formula__savedhd{
+  display:flex;align-items:center;justify-content:space-between;gap:8px;
+  font-size:11.5px;font-weight:700;color:var(--ink-3);margin-top:4px;
+}
+.fx-formula__chips{display:flex;flex-wrap:wrap;gap:6px}
+.fx-formula__chips .muted{font-size:11px}
+.fx-fchip{
+  display:inline-flex;align-items:center;border:1px solid var(--line);
+  background:var(--surface-2);border-radius:8px;overflow:hidden;max-width:100%;
+}
+.fx-fchip__use{
+  border:0;background:transparent;padding:4px 8px;font-family:var(--mono);font-size:11.5px;
+  color:var(--ink-2);cursor:pointer;max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+}
+.fx-fchip__use:hover{background:var(--surface);color:var(--ink)}
+.fx-fchip__del{
+  border:0;border-left:1px solid var(--line);background:transparent;color:var(--ink-3);
+  cursor:pointer;padding:4px 6px;display:inline-flex;align-items:center;
+}
+.fx-fchip__del:hover{color:var(--warn)}
+
+/* 弹层内容过长时内部滚动，头尾固定 */
+.fx-dialog{display:flex;flex-direction:column;overflow:hidden}
+.fx-dialog__bd{overflow:auto}

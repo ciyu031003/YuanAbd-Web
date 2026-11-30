@@ -507,7 +507,25 @@
     });
   }
 
-  /* 拖拽排序 */
+  /* 拖拽排序：拖到目标卡片的「上半 / 下半」决定插入到它前面还是后面，
+     并显示一条插入位置指示线（.drop-before / .drop-after）。 */
+  function clearDropMarks(host) {
+    Array.prototype.forEach.call(host.querySelectorAll(".fx-up"), function (x) {
+      x.classList.remove("is-over", "drop-before", "drop-after");
+    });
+  }
+  function moveImageTo(from, to, after) {
+    if (from === to) return;
+    if (Math.abs(from - to) === 1) { swapImages(from, to); return; }
+    rewriteBlocks(function (blocks, lines, tokens) {
+      var ia = lines.indexOf(tokens[from]);
+      if (ia < 0) return;
+      lines.splice(ia, 1);
+      var ib = lines.indexOf(tokens[to]);
+      if (ib < 0) ib = lines.length - 1;
+      lines.splice(after ? ib + 1 : ib, 0, tokens[from]);
+    });
+  }
   (function bindImageDnD() {
     var host = document.getElementById("fx-uploads");
     if (!host) return;
@@ -525,24 +543,69 @@
       e.preventDefault();
       var card = e.target.closest(".fx-up");
       if (!card) return;
-      Array.prototype.forEach.call(host.querySelectorAll(".fx-up"), function (x) { x.classList.remove("is-over"); });
-      card.classList.add("is-over");
+      var rect = card.getBoundingClientRect();
+      var after = e.clientY > rect.top + rect.height / 2;
+      clearDropMarks(host);
+      card.classList.add("is-over", after ? "drop-after" : "drop-before");
+    });
+    host.addEventListener("dragleave", function (e) {
+      if (e.target === host) clearDropMarks(host);
     });
     host.addEventListener("drop", function (e) {
       if (dragIdx < 0) return;
       e.preventDefault();
       var card = e.target.closest(".fx-up");
-      if (!card) return;
-      moveImage(dragIdx, Number(card.getAttribute("data-idx")));
+      if (!card) { clearDropMarks(host); dragIdx = -1; return; }
+      var after = card.classList.contains("drop-after");
+      var to = Number(card.getAttribute("data-idx"));
+      var from = dragIdx;
       dragIdx = -1;
+      clearDropMarks(host);
+      moveImageTo(from, to, after);
     });
     host.addEventListener("dragend", function () {
       dragIdx = -1;
-      Array.prototype.forEach.call(host.querySelectorAll(".fx-up"), function (x) {
-        x.classList.remove("is-drag", "is-over");
-      });
+      clearDropMarks(host);
+      Array.prototype.forEach.call(host.querySelectorAll(".fx-up"), function (x) { x.classList.remove("is-drag"); });
+    });
+    /* 点缩略图：先放大查看，再决定是否编辑说明（不再直接跳走） */
+    host.addEventListener("click", function (e) {
+      var main = e.target.closest(".fx-up__main");
+      if (!main) return;
+      e.preventDefault();
+      var card = main.closest(".fx-up");
+      if (!card) return;
+      openImageView(Number(card.getAttribute("data-idx")));
     });
   })();
+
+  /* 图片放大查看 */
+  var imgViewDlg = document.getElementById("fx-img-view");
+  var imgViewIdx = -1;
+  function openImageView(idx) {
+    if (!imgViewDlg) return;
+    var b = imageBlocks()[idx];
+    if (!b) return;
+    imgViewIdx = idx;
+    var img = document.getElementById("fx-img-view-img");
+    var name = localName(b.src);
+    img.src = "/media/" + name;
+    img.alt = b.alt || "";
+    document.getElementById("fx-img-view-meta").textContent =
+      [b.caption || "（还没有图注）", b.source ? "来源：" + b.source : ""].filter(Boolean).join(" · ");
+    document.getElementById("fx-img-view-path").textContent = "图片路径：" + b.src;
+    var open = document.getElementById("fx-img-view-open");
+    if (open) open.href = "/media/" + name;
+    imgViewDlg.showModal();
+  }
+  document.addEventListener("click", function (e) {
+    if (e.target.closest("[data-img-view-close]")) { if (imgViewDlg) imgViewDlg.close(); return; }
+    if (e.target.closest("[data-img-view-edit]")) {
+      if (imgViewDlg) imgViewDlg.close();
+      openImageMeta(imgViewIdx);
+    }
+  });
+  if (imgViewDlg) imgViewDlg.addEventListener("click", function (e) { if (e.target === imgViewDlg) imgViewDlg.close(); });
 
   /* 图注 / 来源编辑弹层 */
   var imgMetaDlg = document.getElementById("fx-img-meta");
@@ -591,7 +654,7 @@
   });
   if (imgMetaDlg) imgMetaDlg.addEventListener("click", function (e) { if (e.target === imgMetaDlg) imgMetaDlg.close(); });
 
-  function uploadFile(file, altText) {
+  function uploadFile(file, altText, source) {
     if (!uploadEndpoint || !ta || !file) return;
     var alt = altText || window.prompt("这张图说明什么？（alt 文本，必填）", "");
     if (!alt) { note("必须填写 alt 文本才能上传", "err"); return; }
@@ -617,7 +680,17 @@
         var p = mediaPaths(j.relPath);
         insertAtCursor("\n![" + alt + "](" + p.md + ")\n");
         refreshUploadChips();
-        note("已插入图片", "ok", {
+        var msg = "已插入图片";
+        if (source === "paste" || source === "drop") {
+          var shown = false;
+          try { shown = localStorage.getItem("fx-paste-tip-v1") === "1"; } catch (e) {}
+          msg = "已插入" + (source === "paste" ? "粘贴" : "拖入") + "的图片";
+          if (!shown) {
+            msg += "：建议补充图注，读者更容易看懂";
+            try { localStorage.setItem("fx-paste-tip-v1", "1"); } catch (e) {}
+          }
+        }
+        note(msg, "ok", {
           label: "补充图注",
           fn: function () { openImageMeta(findImageIndexByPath(p.md)); }
         });
@@ -653,7 +726,7 @@
       for (var i = 0; i < items.length; i++) {
         if (items[i].type && items[i].type.indexOf("image/") === 0) {
           ev.preventDefault();
-          uploadFile(items[i].getAsFile());
+          uploadFile(items[i].getAsFile(), null, "paste");
           return;
         }
       }
@@ -663,7 +736,7 @@
       var files = (ev.dataTransfer || {}).files || [];
       if (files.length && files[0].type.indexOf("image/") === 0) {
         ev.preventDefault();
-        uploadFile(files[0]);
+        uploadFile(files[0], null, "drop");
       }
     });
   }
@@ -987,13 +1060,86 @@
     if (form) form.addEventListener("submit", function () { setState("正在保存…"); });
   })();
 
-  /* ---------------- 插入公式（LaTeX → 构建时渲染为 MathML） ---------------- */
+  /* ---------------- 插入公式（LaTeX → 构建时渲染为 MathML） ----------------
+     公式历史与收藏存 localStorage（仅本机、不含文章内容），
+     最近 8 条自动积累；收藏可手动加/取消，点一下插入到光标处。 */
   var formulaDlg = document.getElementById("fx-formula");
   var formulaTex = document.getElementById("fx-formula-tex");
+  var FORMULA_KEY = "fx-formula-store-v1";
+
+  function loadFormulaStore() {
+    try {
+      var s = JSON.parse(localStorage.getItem(FORMULA_KEY) || "{}");
+      return {
+        recent: Array.isArray(s.recent) ? s.recent.filter(function (x) { return typeof x === "string" && x; }) : [],
+        fav: Array.isArray(s.fav) ? s.fav.filter(function (x) { return typeof x === "string" && x; }) : []
+      };
+    } catch (e) { return { recent: [], fav: [] }; }
+  }
+  function saveFormulaStore(s) {
+    try { localStorage.setItem(FORMULA_KEY, JSON.stringify(s)); } catch (e) {}
+  }
+  function pushFormulaRecent(tex) {
+    if (!tex) return;
+    var s = loadFormulaStore();
+    s.recent = [tex].concat(s.recent.filter(function (x) { return x !== tex; })).slice(0, 8);
+    saveFormulaStore(s);
+    renderFormulaStore();
+  }
+  function toggleFormulaFav(tex) {
+    if (!tex) return;
+    var s = loadFormulaStore();
+    var i = s.fav.indexOf(tex);
+    if (i >= 0) s.fav.splice(i, 1);
+    else s.fav = [tex].concat(s.fav).slice(0, 20);
+    saveFormulaStore(s);
+    renderFormulaStore();
+  }
+  function renderFormulaStore() {
+    var s = loadFormulaStore();
+    function paint(sel, list, emptyText, removable) {
+      var host = document.querySelector(sel);
+      if (!host) return;
+      host.innerHTML = "";
+      if (!list.length) {
+        var span = document.createElement("span");
+        span.className = "muted";
+        span.textContent = emptyText;
+        host.appendChild(span);
+        return;
+      }
+      list.forEach(function (tex) {
+        var wrap = document.createElement("span");
+        wrap.className = "fx-fchip";
+        var use = document.createElement("button");
+        use.type = "button";
+        use.className = "fx-fchip__use";
+        use.setAttribute("data-formula-use", tex);
+        use.title = "插入：" + tex;
+        use.textContent = tex;
+        wrap.appendChild(use);
+        if (removable) {
+          var del = document.createElement("button");
+          del.type = "button";
+          del.className = "fx-fchip__del";
+          del.setAttribute("data-formula-unfav", tex);
+          del.setAttribute("aria-label", "取消收藏：" + tex);
+          del.innerHTML = uiIcon("close");
+          wrap.appendChild(del);
+        }
+        host.appendChild(wrap);
+      });
+    }
+    paint("#fx-formula-recent", s.recent, "还没有最近使用的公式", false);
+    paint("#fx-formula-fav", s.fav, "收藏常用公式，下次一键插入", true);
+  }
+
   if (formulaDlg) {
+    renderFormulaStore();
     document.addEventListener("click", function (e) {
       if (e.target.closest("[data-formula-open]")) {
         e.preventDefault();
+        renderFormulaStore();
         formulaDlg.showModal();
         if (formulaTex) { formulaTex.focus(); formulaTex.select(); }
       }
@@ -1004,8 +1150,23 @@
         var mode = formulaDlg.querySelector('input[name="fx-formula-mode"]:checked');
         var block = mode && mode.value === "block";
         insertAtCursor(block ? "\n$$\n" + tex + "\n$$\n" : "$" + tex + "$");
+        pushFormulaRecent(tex);
         formulaDlg.close();
         if (typeof renderToc === "function") renderToc();
+      }
+      var use = e.target.closest("[data-formula-use]");
+      if (use && formulaTex) {
+        e.preventDefault();
+        formulaTex.value = use.getAttribute("data-formula-use") || "";
+        formulaTex.focus();
+      }
+      var unfav = e.target.closest("[data-formula-unfav]");
+      if (unfav) { e.preventDefault(); toggleFormulaFav(unfav.getAttribute("data-formula-unfav")); }
+      if (e.target.closest("[data-formula-fav-add]")) {
+        e.preventDefault();
+        var cur = formulaTex ? formulaTex.value.trim() : "";
+        if (!cur) { if (formulaTex) formulaTex.focus(); return; }
+        toggleFormulaFav(cur);
       }
     });
     formulaDlg.addEventListener("click", function (e) {

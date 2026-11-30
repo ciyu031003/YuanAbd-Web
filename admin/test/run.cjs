@@ -712,6 +712,34 @@ test("第五轮：Lucide 图标 / 公式渲染 / 图片库选择 / 写作工具�
   assert.doesNotMatch(page, /[\u2705\u26D4\u26A0\u{1F4A1}\u{1F4D1}\u{1F4C4}\u{1F4DA}]/u, "页面不应再用 emoji 当图标");
 });
 
+test("第六轮：图注/来源编辑、图片排序、上传重试、公式模板", function () {
+  const fsx = fs.readFileSync(path.join(__dirname, "..", "public", "editor.js"), "utf8");
+  ["openImageMeta", "saveImageMeta", "imageBlocks", "rewriteBlocks", "swapImages", "dragstart", "data-tex"]
+    .forEach(function (k) { assert.ok(fsx.indexOf(k) >= 0, "editor.js 缺少 " + k); });
+  assert.match(fsx, /重试/, "上传失败应提供重试");
+  assert.match(fsx, /补充图注/);
+
+  const editor = views.editorPage({
+    isExisting: false, meta: { version: "1.0", risk: "需谨慎", difficulty: "入门" },
+    body: "## 一句话结论\n\n内容\n", slug: "demo", csrf: "c",
+    taxonomy: { domains: [{ id: "win", name: "Windows", cats: [{ id: "c1", name: "网络" }] }],
+      enums: { risk: ["需谨慎"], difficulty: ["入门"], sourceType: ["官方文档"] } },
+    mediaItems: []
+  });
+  assert.match(editor, /id="fx-img-meta"/, "需要图片说明弹层");
+  assert.match(editor, /id="fx-img-caption"/);
+  assert.match(editor, /id="fx-img-source"/);
+  assert.match(editor, /data-tex="\\frac\{a\}\{b\}"/, "公式弹层应有常用模板");
+  assert.match(editor, /id="fx-ui-icons"/, "动态按钮图标应复用 Lucide 图标模板");
+
+  const build = require(path.join(__dirname, "..", "..", "build-fix.cjs"));
+  const html = build.mdToHtml("## 一句话结论\n\n![示意图](../media/x.png \"微软官方文档\")\nWindows 网络设置里 DNS 的位置\n");
+  assert.match(html, /fx-fig__cap/, "图注应渲染为 figcaption");
+  assert.match(html, /Windows 网络设置里 DNS 的位置/);
+  assert.match(html, /fx-fig__cred/, "来源应渲染为图片来源");
+  assert.match(html, /微软官方文档/);
+});
+
 test("编辑器：全屏分栏（左原文可编辑 / 右实时渲染）结构与脚本", function () {
   const html = views.editorPage({
     isExisting: false, meta: { version: "1.0", risk: "需谨慎", difficulty: "入门" },

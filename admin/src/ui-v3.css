@@ -1328,7 +1328,7 @@ main{min-width:0}
 .fx-up:hover{border-color:var(--accent-line);background:var(--surface-3);transform:translateY(-1px);text-decoration:none}
 .fx-up img{width:54px;height:54px;object-fit:cover;border-radius:8px;border:1px solid var(--line);background:#fff;flex:none}
 .fx-up code{font-size:11px;line-height:1.45;color:var(--ink-2);word-break:break-all;font-family:var(--mono)}
-.fx-up::after{content:"↗";font-size:12px;color:var(--ink-3);margin-left:2px}
+/* 2026-11-30：卡片改为「缩略图 + 路径 + 图注 + 操作」，不再用箭头字形 */
 
 /* =============================================================================
    全屏分栏编辑器（原生 <dialog>）
@@ -1639,3 +1639,53 @@ body.fs-open{overflow:hidden}
   font-size:11.5px;line-height:1.35;color:var(--ink-2);
   display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;word-break:break-all;
 }
+
+/* =============================================================================
+   2026-11-30 · 图片图注 / 来源 / 排序，公式模板
+   ============================================================================= */
+
+/* ---- 正文图片清单卡片 ---- */
+.fx-up{
+  display:flex;align-items:center;gap:8px;padding:6px 8px;border-radius:12px;
+  background:var(--surface-2);border:1px solid var(--line);cursor:grab;
+}
+.fx-up__main{display:flex;align-items:center;gap:9px;min-width:0;text-decoration:none;color:inherit}
+.fx-up__main:hover{text-decoration:none}
+.fx-up__main img{
+  width:54px;height:54px;object-fit:cover;border-radius:8px;border:1px solid var(--line);
+  background:#fff;flex:none;
+}
+.fx-up__main code{
+  font-size:11px;line-height:1.45;color:var(--ink-2);word-break:break-all;
+  font-family:var(--mono);max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+}
+.fx-up__meta{
+  font-size:10.5px;line-height:1.4;color:var(--ink-3);max-width:260px;
+  overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+}
+.fx-up__acts{display:flex;gap:2px;margin-left:auto;flex:none}
+.fx-up__btn{
+  width:26px;height:26px;padding:0;border-radius:7px;border:1px solid transparent;background:transparent;
+  color:var(--ink-3);display:inline-flex;align-items:center;justify-content:center;cursor:pointer;
+  transition:background .15s,color .15s,border-color .15s;
+}
+.fx-up__btn:hover:not(:disabled){background:var(--surface);border-color:var(--line);color:var(--ink)}
+.fx-up__btn:disabled{opacity:.32;cursor:default}
+.fx-up__btn--up svg{transform:rotate(180deg)}
+.fx-up.is-drag{opacity:.45}
+.fx-up.is-over{outline:2px dashed var(--accent);outline-offset:2px}
+.fx-up img{background:#fff}
+@media (max-width:760px){
+  .fx-up{flex-wrap:wrap}
+  .fx-up__meta{max-width:100%;flex-basis:100%;order:3}
+  .fx-up__acts{margin-left:auto}
+}
+
+/* ---- 公式模板 ---- */
+.fx-formula__tpl{display:flex;gap:6px;flex-wrap:wrap;margin-top:2px}
+.fx-formula__tpl .btn{font-size:11.5px;padding:3px 9px;min-height:26px}
+
+/* ---- 图片说明弹层 ---- */
+.fx-img-meta .fx-dialog__bd{gap:6px}
+.fx-img-meta input{font-size:13px}
+.fx-img-meta label{font-size:12px;font-weight:600}

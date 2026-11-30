@@ -2181,6 +2181,14 @@ function editorPage(opts) {
       '<div class="fx-dialog__bd">' +
         '<label for="fx-formula-tex">LaTeX 公式</label>' +
         '<textarea id="fx-formula-tex" rows="4" spellcheck="false" placeholder="例如：E=mc^2、\\frac{a}{b}、\\sum_{i=1}^{n} i"></textarea>' +
+        '<div class="fx-formula__tpl" role="group" aria-label="常用公式模板">' +
+          '<button class="btn btn--sm btn--ghost" type="button" data-tex="\\frac{a}{b}">分数</button>' +
+          '<button class="btn btn--sm btn--ghost" type="button" data-tex="\\sqrt{x}">根号</button>' +
+          '<button class="btn btn--sm btn--ghost" type="button" data-tex="\\sum_{i=1}^{n} i">求和</button>' +
+          '<button class="btn btn--sm btn--ghost" type="button" data-tex="\\int_{a}^{b} f(x)\\,dx">积分</button>' +
+          '<button class="btn btn--sm btn--ghost" type="button" data-tex="x^{2}">上标</button>' +
+          '<button class="btn btn--sm btn--ghost" type="button" data-tex="\\alpha \\beta \\gamma">希腊字母</button>' +
+        "</div>" +
         '<div class="fx-formula__mode" role="radiogroup" aria-label="公式排版">' +
           '<label><input type="radio" name="fx-formula-mode" value="inline" checked> 行内公式 <code>$…$</code></label>' +
           '<label><input type="radio" name="fx-formula-mode" value="block"> 独立公式 <code>$$…$$</code></label>' +
@@ -2208,6 +2216,32 @@ function editorPage(opts) {
       '<footer class="fx-dialog__ft"><a class="btn btn--sm btn--ghost" href="/media">打开媒体库</a>' +
         '<button class="btn btn--sm" type="button" data-media-close>取消</button></footer>' +
     "</dialog>" +
+
+    /* 图注 / 来源编辑（公众号式图片说明） */
+    '<dialog id="fx-img-meta" class="fx-dialog fx-img-meta" aria-labelledby="fx-img-meta-title">' +
+      '<header class="fx-dialog__hd"><h2 id="fx-img-meta-title">图片说明</h2>' +
+        '<button class="btn btn--sm" type="button" data-img-meta-close>关闭（Esc）</button></header>' +
+      '<div class="fx-dialog__bd">' +
+        '<label for="fx-img-alt">替代文字（alt，必填）</label>' +
+        '<input id="fx-img-alt" type="text" maxlength="120" placeholder="这张图说明了什么？">' +
+        '<label for="fx-img-caption">图注（显示在图片下方，可留空）</label>' +
+        '<input id="fx-img-caption" type="text" maxlength="160" placeholder="例如：Windows 网络设置里 DNS 分配的位置">' +
+        '<label for="fx-img-source">来源（可选，显示为「图片来源：…」）</label>' +
+        '<input id="fx-img-source" type="text" maxlength="120" placeholder="例如：微软官方支持文档 / 自行截图">' +
+        '<p class="muted" id="fx-img-path" style="margin:6px 0 0;font-size:11.5px"></p>' +
+      "</div>" +
+      '<footer class="fx-dialog__ft"><button class="btn btn--sm" type="button" data-img-meta-close>取消</button>' +
+        '<button class="btn btn--sm btn--primary" type="button" data-img-meta-save>保存说明</button></footer>' +
+    "</dialog>" +
+
+    /* 编辑器 JS 动态按钮用的 SVG（统一取自 Lucide 数据，避免在脚本里写字形） */
+    '<template id="fx-ui-icons">' +
+      '<span data-icon="pen">' + icon("pen", 15) + "</span>" +
+      '<span data-icon="up">' + icon("chevronDown", 15) + "</span>" +
+      '<span data-icon="down">' + icon("chevronDown", 15) + "</span>" +
+      '<span data-icon="retry">' + icon("upload", 15) + "</span>" +
+      '<span data-icon="image">' + icon("imagePlus", 15) + "</span>" +
+    "</template>" +
 
     '<template id="src-type-options">' + typeOptionsHtml + "</template>";
 

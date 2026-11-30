@@ -324,21 +324,37 @@
   var imgFile = document.getElementById("fx-img-file");
   var uploadBtn = document.querySelector("[data-upload-image]");
 
-  function note(msg, kind) {
+  function note(msg, kind, action) {
     var el = document.getElementById("fx-upload-note");
     if (!el) {
       el = document.createElement("div");
       el.id = "fx-upload-note";
       el.style.cssText = "position:fixed;right:18px;bottom:58px;z-index:99;padding:9px 14px;border-radius:10px;" +
-        "font-size:12.5px;font-weight:600;box-shadow:0 10px 30px -12px rgba(0,0,0,.4);transition:opacity .3s;max-width:320px";
+        "font-size:12.5px;font-weight:600;box-shadow:0 10px 30px -12px rgba(0,0,0,.4);transition:opacity .3s;max-width:340px;" +
+        "display:flex;align-items:center;gap:10px";
       document.body.appendChild(el);
     }
-    el.textContent = msg;
+    el.innerHTML = "";
+    var text = document.createElement("span");
+    text.textContent = msg;
+    el.appendChild(text);
+    if (action) {
+      var btn = document.createElement("button");
+      btn.type = "button";
+      btn.textContent = action.label;
+      btn.style.cssText = "flex:none;border:0;border-radius:7px;padding:4px 9px;font:inherit;font-size:11.5px;font-weight:700;cursor:pointer;" +
+        "background:rgba(255,255,255,.55);color:inherit";
+      btn.addEventListener("click", function () {
+        el.style.opacity = "0";
+        action.fn();
+      });
+      el.appendChild(btn);
+    }
     el.style.background = kind === "err" ? "var(--warn-weak)" : "var(--ok-weak)";
     el.style.color = kind === "err" ? "var(--warn)" : "var(--ok)";
     el.style.opacity = "1";
     clearTimeout(note._t);
-    note._t = setTimeout(function () { el.style.opacity = "0"; }, 3200);
+    note._t = setTimeout(function () { el.style.opacity = "0"; }, action ? 6000 : 3200);
   }
 
   /* 媒体路径：服务端返回 relPath = "media/<file>.png"（站点 /fixboxs/ 下）。
@@ -350,54 +366,233 @@
     return { file: name, md: "../media/" + name, view: "/media/" + name };
   }
 
-  function addUploadChip(name, alt) {
-    var host = document.getElementById("fx-uploads");
-    if (!host || !name) return;
-    for (var i = 0; i < host.children.length; i++) {
-      if (host.children[i].getAttribute("data-name") === name) return;
-    }
-    var md = "../media/" + name;
-    var a = document.createElement("a");
-    a.className = "fx-up";
-    a.href = "/media/" + name;
-    a.target = "_blank";
-    a.rel = "noopener";
-    a.setAttribute("data-name", name);
-    a.title = "打开原图：" + md;
-    var img = document.createElement("img");
-    img.src = "/media/" + name;
-    img.alt = alt || "";
-    img.loading = "lazy";
-    img.decoding = "async";
-    var code = document.createElement("code");
-    code.textContent = md;
-    a.appendChild(img);
-    a.appendChild(code);
-    host.appendChild(a);
-    host.hidden = false;
+  /* ---------------- 正文图片清单：图注 / 来源 / 排序 ----------------
+     公众号式图片说明：每张图可以补「图注」（图片下方）与「来源」（图片来源），
+     对应 Markdown：![alt](../media/x.png "来源") + 下一行图注。
+     清单按正文出现顺序列出，可上移/下移或拖拽排序；标题图标取自 Lucide 数据模板。 */
+  var iconSet = document.getElementById("fx-ui-icons");
+  function uiIcon(name) {
+    if (!iconSet || !iconSet.content) return "";
+    var span = iconSet.content.querySelector('[data-icon="' + name + '"]');
+    var svg = span && span.querySelector("svg");
+    return svg ? svg.outerHTML : "";
   }
 
-  /* 从正文里扫出所有图片，生成「路径 + 缩略图」清单：
-     上传成功、粘贴/拖入、手写 Markdown、打开旧文章时都能看到图片路径，点路径看原图。 */
+  var IMG_LINE_RE = /^\s*!\[([^\]]*)\]\(([^)\s]+)(?:\s+"([^"]*)")?\)\s*$/;
+  function isBlockStart(line) {
+    return /^(#{1,4}\s|\s*[-*+]\s|\s*\d+[.)]\s|\s*>|\s*\||\s*!\[|\s*\$\$)/.test(String(line || ""));
+  }
+  function localName(src) {
+    var mm = /(?:^|\/)media\/([^)\s]+)$/.exec(String(src || ""));
+    return mm ? mm[1] : "";
+  }
+  function imageBlocks() {
+    var lines = String(ta ? ta.value : "").split("\n");
+    var out = [];
+    for (var i = 0; i < lines.length; i++) {
+      var m = lines[i].match(IMG_LINE_RE);
+      if (!m) continue;
+      var caption = "", capLine = -1;
+      if (i + 1 < lines.length) {
+        var nxt = lines[i + 1];
+        if (nxt.trim() && !isBlockStart(nxt)) { caption = nxt.trim(); capLine = i + 1; }
+      }
+      var end = capLine > 0 ? capLine + 1 : i + 1;
+      out.push({ start: i, end: end, alt: m[1], src: m[2], source: m[3] || "",
+        caption: caption, lines: lines.slice(i, end) });
+    }
+    return out;
+  }
+  function findImageIndexByPath(path) {
+    var blocks = imageBlocks();
+    for (var i = 0; i < blocks.length; i++) if (blocks[i].src === path) return i;
+    return -1;
+  }
+
   function refreshUploadChips() {
     var host = document.getElementById("fx-uploads");
     if (!host || !ta) return;
     host.innerHTML = "";
-    var re = /!\[([^\]]*)\]\(([^)\s]+)(?:\s+"[^"]*")?\)/g;
-    var m, seen = {};
-    while ((m = re.exec(ta.value))) {
-      var src = String(m[2] || "").trim();
-      if (/^(https?:|data:)/i.test(src)) continue;
-      var mm = /(?:^|\/)media\/([^)\s]+)$/.exec(src);
-      if (!mm || seen[mm[1]]) continue;
-      seen[mm[1]] = 1;
-      addUploadChip(mm[1], m[1]);
-    }
-    if (!host.children.length) host.hidden = true;
+    var blocks = imageBlocks();
+    blocks.forEach(function (b, idx) {
+      if (!localName(b.src)) return;
+      var card = document.createElement("div");
+      card.className = "fx-up";
+      card.setAttribute("data-idx", String(idx));
+      card.setAttribute("draggable", "true");
+      var main = document.createElement("a");
+      main.className = "fx-up__main";
+      main.href = "/media/" + localName(b.src);
+      main.target = "_blank";
+      main.rel = "noopener";
+      main.title = "打开原图：" + b.src;
+      var img = document.createElement("img");
+      img.src = "/media/" + localName(b.src);
+      img.alt = b.alt || "";
+      img.loading = "lazy";
+      img.decoding = "async";
+      var code = document.createElement("code");
+      code.textContent = b.src;
+      main.appendChild(img);
+      main.appendChild(code);
+      var meta = document.createElement("span");
+      meta.className = "fx-up__meta";
+      meta.textContent = (b.caption || b.source)
+        ? [b.caption, b.source ? "来源：" + b.source : ""].filter(Boolean).join(" · ")
+        : "可补充图注 / 来源";
+      var acts = document.createElement("span");
+      acts.className = "fx-up__acts";
+      function mkBtn(kind, label, iconName, disabled, cls) {
+        var btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "fx-up__btn" + (cls ? " " + cls : "");
+        btn.setAttribute("data-img-" + kind, String(idx));
+        btn.title = label;
+        btn.setAttribute("aria-label", label);
+        btn.innerHTML = uiIcon(iconName);
+        btn.disabled = !!disabled;
+        return btn;
+      }
+      acts.appendChild(mkBtn("edit", "编辑图注与来源", "pen"));
+      acts.appendChild(mkBtn("up", "上移", "up", idx === 0, "fx-up__btn--up"));
+      acts.appendChild(mkBtn("down", "下移", "down", idx === blocks.length - 1));
+      card.appendChild(main);
+      card.appendChild(meta);
+      card.appendChild(acts);
+      host.appendChild(card);
+    });
+    host.hidden = !host.children.length;
   }
 
+  /* 用占位符重排 image block：只移动图片块（图片行 + 图注行），其余段落保持原位 */
+  function rewriteBlocks(mutator) {
+    var blocks = imageBlocks();
+    if (!blocks.length || !ta) return;
+    var lines = ta.value.split("\n");
+    var tokens = blocks.map(function (_, i) { return "\u0000FXI" + i + "\u0000"; });
+    for (var i = blocks.length - 1; i >= 0; i--) {
+      lines.splice(blocks[i].start, blocks[i].end - blocks[i].start, tokens[i]);
+    }
+    mutator(blocks, lines, tokens);
+    var payload = {};
+    blocks.forEach(function (b, i) { payload[tokens[i]] = b.lines; });
+    var out = [];
+    lines.forEach(function (line) {
+      if (payload[line]) out.push.apply(out, payload[line]);
+      else out.push(line);
+    });
+    ta.value = out.join("\n");
+    ta.dispatchEvent(new Event("input", { bubbles: true }));
+    refreshUploadChips();
+  }
+  function swapImages(a, b) {
+    if (a === b) return;
+    rewriteBlocks(function (blocks, lines, tokens) {
+      var ia = lines.indexOf(tokens[a]), ib = lines.indexOf(tokens[b]);
+      if (ia < 0 || ib < 0) return;
+      lines[ia] = tokens[b];
+      lines[ib] = tokens[a];
+    });
+  }
+  function moveImage(from, to) {
+    if (from === to) return;
+    if (Math.abs(from - to) === 1) { swapImages(from, to); return; }
+    rewriteBlocks(function (blocks, lines, tokens) {
+      var ia = lines.indexOf(tokens[from]);
+      if (ia < 0) return;
+      lines.splice(ia, 1);
+      var ib = lines.indexOf(tokens[to]);
+      if (ib < 0) ib = lines.length;
+      lines.splice(ib, 0, tokens[from]);
+    });
+  }
+
+  /* 拖拽排序 */
+  (function bindImageDnD() {
+    var host = document.getElementById("fx-uploads");
+    if (!host) return;
+    var dragIdx = -1;
+    host.addEventListener("dragstart", function (e) {
+      var card = e.target.closest(".fx-up");
+      if (!card) return;
+      dragIdx = Number(card.getAttribute("data-idx"));
+      e.dataTransfer.effectAllowed = "move";
+      try { e.dataTransfer.setData("text/plain", String(dragIdx)); } catch (err) {}
+      card.classList.add("is-drag");
+    });
+    host.addEventListener("dragover", function (e) {
+      if (dragIdx < 0) return;
+      e.preventDefault();
+      var card = e.target.closest(".fx-up");
+      if (!card) return;
+      Array.prototype.forEach.call(host.querySelectorAll(".fx-up"), function (x) { x.classList.remove("is-over"); });
+      card.classList.add("is-over");
+    });
+    host.addEventListener("drop", function (e) {
+      if (dragIdx < 0) return;
+      e.preventDefault();
+      var card = e.target.closest(".fx-up");
+      if (!card) return;
+      moveImage(dragIdx, Number(card.getAttribute("data-idx")));
+      dragIdx = -1;
+    });
+    host.addEventListener("dragend", function () {
+      dragIdx = -1;
+      Array.prototype.forEach.call(host.querySelectorAll(".fx-up"), function (x) {
+        x.classList.remove("is-drag", "is-over");
+      });
+    });
+  })();
+
+  /* 图注 / 来源编辑弹层 */
+  var imgMetaDlg = document.getElementById("fx-img-meta");
+  var imgMetaIdx = -1;
+  function openImageMeta(idx) {
+    if (!imgMetaDlg) return;
+    var b = imageBlocks()[idx];
+    if (!b) return;
+    imgMetaIdx = idx;
+    document.getElementById("fx-img-alt").value = b.alt || "";
+    document.getElementById("fx-img-caption").value = b.caption || "";
+    document.getElementById("fx-img-source").value = b.source || "";
+    document.getElementById("fx-img-path").textContent = "图片路径：" + b.src;
+    imgMetaDlg.showModal();
+    setTimeout(function () { document.getElementById("fx-img-caption").focus(); }, 30);
+  }
+  function saveImageMeta() {
+    if (!ta || imgMetaIdx < 0) return;
+    var blocks = imageBlocks();
+    var b = blocks[imgMetaIdx];
+    if (!b) { if (imgMetaDlg) imgMetaDlg.close(); return; }
+    var alt = String(document.getElementById("fx-img-alt").value || "").replace(/[\[\]]/g, "").trim();
+    var caption = String(document.getElementById("fx-img-caption").value || "").trim();
+    var source = String(document.getElementById("fx-img-source").value || "").replace(/"/g, "").trim();
+    if (!alt) { document.getElementById("fx-img-alt").focus(); return; }
+    var imgLine = "![" + alt + "](" + b.src + (source ? ' "' + source + '"' : "") + ")";
+    var payload = [imgLine];
+    if (caption) payload.push(caption);
+    var lines = ta.value.split("\n");
+    lines.splice(b.start, b.end - b.start, ...payload);
+    ta.value = lines.join("\n");
+    ta.dispatchEvent(new Event("input", { bubbles: true }));
+    refreshUploadChips();
+    imgMetaDlg.close();
+    note("图片说明已更新");
+  }
+  document.addEventListener("click", function (e) {
+    var btn = e.target.closest("[data-img-edit],[data-img-up],[data-img-down],[data-img-meta-close],[data-img-meta-save]");
+    if (!btn) return;
+    if (btn.hasAttribute("data-img-meta-close")) { if (imgMetaDlg) imgMetaDlg.close(); return; }
+    if (btn.hasAttribute("data-img-meta-save")) { saveImageMeta(); return; }
+    if (btn.hasAttribute("data-img-edit")) { openImageMeta(Number(btn.getAttribute("data-img-edit"))); return; }
+    var idx = Number(btn.getAttribute("data-img-up") || btn.getAttribute("data-img-down"));
+    if (btn.hasAttribute("data-img-up")) moveImage(idx, idx - 1);
+    else moveImage(idx, idx + 1);
+  });
+  if (imgMetaDlg) imgMetaDlg.addEventListener("click", function (e) { if (e.target === imgMetaDlg) imgMetaDlg.close(); });
+
   function uploadFile(file, altText) {
-    if (!uploadEndpoint || !ta) return;
+    if (!uploadEndpoint || !ta || !file) return;
     var alt = altText || window.prompt("这张图说明什么？（alt 文本，必填）", "");
     if (!alt) { note("必须填写 alt 文本才能上传", "err"); return; }
     var fd = new FormData();
@@ -412,13 +607,27 @@
     })
       .then(function (r) { return r.json(); })
       .then(function (j) {
-        if (!j || !j.ok) { note((j && j.error) || "上传失败", "err"); return; }
+        if (!j || !j.ok) {
+          note((j && j.error) || "上传失败", "err", {
+            label: "重试",
+            fn: function () { uploadFile(file, alt); }
+          });
+          return;
+        }
         var p = mediaPaths(j.relPath);
         insertAtCursor("\n![" + alt + "](" + p.md + ")\n");
-        addUploadChip(p.file, alt);
-        note("已上传并插入：" + p.md + "（点击图片路径可查看原图）");
+        refreshUploadChips();
+        note("已插入图片", "ok", {
+          label: "补充图注",
+          fn: function () { openImageMeta(findImageIndexByPath(p.md)); }
+        });
       })
-      .catch(function () { note("上传失败（网络或会话过期），请改用媒体库", "err"); });
+      .catch(function () {
+        note("上传失败（网络或会话过期）", "err", {
+          label: "重试",
+          fn: function () { uploadFile(file, alt); }
+        });
+      });
   }
 
   if (ta) {
@@ -799,7 +1008,19 @@
         if (typeof renderToc === "function") renderToc();
       }
     });
-    formulaDlg.addEventListener("click", function (e) { if (e.target === formulaDlg) formulaDlg.close(); });
+    formulaDlg.addEventListener("click", function (e) {
+      if (e.target === formulaDlg) { formulaDlg.close(); return; }
+      var tpl = e.target.closest("[data-tex]");
+      if (tpl && formulaTex) {
+        e.preventDefault();
+        var tex = tpl.getAttribute("data-tex") || "";
+        var s = formulaTex.selectionStart, en = formulaTex.selectionEnd;
+        var v = formulaTex.value;
+        formulaTex.value = v.slice(0, s) + tex + v.slice(en);
+        formulaTex.focus();
+        formulaTex.selectionStart = formulaTex.selectionEnd = s + tex.length;
+      }
+    });
     if (formulaTex) formulaTex.addEventListener("keydown", function (e) {
       if ((e.ctrlKey || e.metaKey) && e.key === "Enter") {
         e.preventDefault();
@@ -826,8 +1047,12 @@
         if (!p) return;
         insertAtCursor("\n![" + alt + "](" + p + ")\n");
         mediaDlg.close();
-        if (typeof refreshUploadChips === "function") refreshUploadChips();
+        refreshUploadChips();
         if (typeof renderToc === "function") renderToc();
+        note("已插入图片", "ok", {
+          label: "补充图注",
+          fn: function () { openImageMeta(findImageIndexByPath(p)); }
+        });
       }
     });
     mediaDlg.addEventListener("click", function (e) { if (e.target === mediaDlg) mediaDlg.close(); });

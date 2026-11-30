@@ -1308,6 +1308,7 @@ function layout(title, bodyHtml, opts) {
           "<div><dt><kbd>J</kbd><kbd>K</kbd></dt><dd>切换审核队列里的上一篇 / 下一篇</dd></div>" +
           "<div><dt><kbd>A</kbd></dt><dd>通过并发布（审核台）</dd></div>" +
           "<div><dt><kbd>R</kbd></dt><dd>退回修改，并跳到意见输入框（审核台）</dd></div>" +
+          "<div><dt><kbd>F</kbd></dt><dd>专注模式：隐藏侧栏与检查清单，只留正文</dd></div>" +
           "<div><dt><kbd>?</kbd></dt><dd>打开 / 关闭这个帮助</dd></div>" +
           "<div><dt><kbd>Esc</kbd></dt><dd>关闭弹层；在全屏分栏里退出</dd></div>" +
         "</dl></dialog>"
@@ -2050,13 +2051,15 @@ function editorPage(opts) {
           '<button class="btn btn--icon" type="button" data-formula-open title="插入 LaTeX 公式" aria-label="插入公式">' + icon("formula", 16) + "</button>" +
           '<button class="btn btn--icon" type="button" data-media-open title="从图片库选择" aria-label="从图片库选择图片">' + icon("library", 16) + "</button>" +
           '<button class="btn btn--icon" type="button" data-upload-image title="上传图片（也可直接粘贴/拖入）" aria-label="上传图片">' + icon("imagePlus", 16) + "</button>" +
-          '<input type="file" id="fx-img-file" accept="image/png,image/jpeg,image/webp,image/gif,image/avif" hidden>' +
+          '<input type="file" id="fx-img-file" accept="image/png,image/jpeg,image/webp,image/gif,image/avif" multiple hidden>' +
           '<span class="md-toolbar__sep"></span>' +
           '<button class="btn btn--icon" type="button" data-fs-open title="全屏分栏：左侧可编辑原文，右侧实时渲染" aria-label="打开全屏分栏预览">' + icon("fullscreen", 16) + "</button>" +
           '<span class="md-toolbar__hint">支持拖入 / 粘贴图片 · Ctrl+S 保存</span>' +
         '</div>' +
         /* 正文图片清单：上传/粘贴后立刻显示路径 + 缩略图，点路径打开原图 */
         '<div id="fx-uploads" class="fx-uploads" hidden aria-label="正文中的图片"></div>' +
+        '<div id="fx-upload-progress" class="fx-upbar" hidden aria-live="polite">' +
+          '<span class="fx-upbar__t"></span><span class="fx-upbar__track"><i></i></span></div>' +
         /* 正文框的可访问名称：视觉上分组标题已经说明「正文」，但读屏进入 textarea 时
            没有 label 只会播报「多行文本」——用 sr-only label 补齐，不占版面。 */
         '<label class="sr-only" for="body">正文（Markdown）</label>' +
@@ -2130,6 +2133,7 @@ function editorPage(opts) {
       '<span class="sp"></span>' +
       '<a class="btn btn--sm btn--ghost" href="#body" data-jump="body">跳到正文</a>' +
       '<button class="btn btn--sm" type="button" data-fs-open>全屏分栏</button>' +
+      '<button class="btn btn--sm" type="button" data-focus-toggle aria-pressed="false" title="专注模式（F）：只留正文，隐藏侧栏与检查清单">' + icon("eye", 15) + " <span>专注</span></button>" +
       '<button class="btn btn--sm" type="submit" name="action" value="save">保存草稿</button>' +
       buttons +
       (!isNew && opts.canSubmit && F.status === "draft"

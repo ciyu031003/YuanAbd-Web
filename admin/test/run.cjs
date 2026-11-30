@@ -759,6 +759,31 @@ test("第七轮：图片放大查看、拖拽指示线、公式历史/收藏、�
   assert.match(editor, /data-formula-fav-add/);
 });
 
+test("第八轮：批量上传进度、专注模式、公式错误提示", function () {
+  const fsx = fs.readFileSync(path.join(__dirname, "..", "public", "editor.js"), "utf8");
+  ["uploadFiles", "fx-upbar", "focus-mode", "FOCUS_KEY", "stopAutoScroll"]
+    .forEach(function (k) { assert.ok(fsx.indexOf(k) >= 0, "editor.js 缺少 " + k); });
+
+  const editor = views.editorPage({
+    isExisting: false, meta: { version: "1.0", risk: "需谨慎", difficulty: "入门" },
+    body: "## 一句话结论\n\n内容\n", slug: "demo", csrf: "c",
+    taxonomy: { domains: [{ id: "win", name: "Windows", cats: [{ id: "c1", name: "网络" }] }],
+      enums: { risk: ["需谨慎"], difficulty: ["入门"], sourceType: ["官方文档"] } },
+    mediaItems: []
+  });
+  assert.match(editor, /id="fx-upload-progress"/, "需要批量上传进度条");
+  assert.match(editor, /id="fx-img-file"[^>]*multiple/, "文件选择应支持多选");
+  assert.match(editor, /data-focus-toggle/);
+  assert.match(editor, /data-focus-toggle[^>]*><span>专注<\/span>|<span>专注<\/span>/);
+
+  const build = require(path.join(__dirname, "..", "..", "build-fix.cjs"));
+  const bad = build.mdToHtml("## A\n\n行内 $\\frac{a$ 语法错误。\n");
+  assert.match(bad, /fx-math-error/, "公式语法错误应给出可读提示");
+  const good = build.mdToHtml("## A\n\n行内 $x^2$ 正常。\n");
+  assert.match(good, /<math/);
+  assert.doesNotMatch(good, /fx-math-error/);
+});
+
 test("编辑器：全屏分栏（左原文可编辑 / 右实时渲染）结构与脚本", function () {
   const html = views.editorPage({
     isExisting: false, meta: { version: "1.0", risk: "需谨慎", difficulty: "入门" },

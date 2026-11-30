@@ -41,11 +41,15 @@ function siteIcon(name, size) {
 }
 function renderMath(tex, display) {
   if (!KATEX) return null;
+  var src = String(tex).trim();
   try {
-    return KATEX.renderToString(String(tex).trim(), {
-      output: "mathml", displayMode: !!display, throwOnError: false, strict: false
+    return KATEX.renderToString(src, {
+      output: "mathml", displayMode: !!display, throwOnError: true, strict: false
     });
-  } catch (e) { return null; }
+  } catch (e) {
+    /* 公式语法错误不阻塞构建：输出可读的行内错误，作者在预览里能直接看到 */
+    return '<span class="fx-math-error" role="note">公式语法错误：<code>' + esc(src) + "</code></span>";
+  }
 }
 
 /* 分类字典已外置到 content/taxonomy.json（原先硬编码在此处）。

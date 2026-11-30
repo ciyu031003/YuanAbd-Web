@@ -1360,3 +1360,14 @@ html.fx-lb-open,html.fx-lb-open body{overflow:hidden}
 .fx-btn .fx-ico{vertical-align:-2px;margin-right:2px}
 .fx-refbox .fx-ico{vertical-align:-3px;margin-right:4px}
 .fx-iconbtn .fx-ico{vertical-align:-2px}
+
+/* 公式语法错误提示（不阻塞构建） */
+.fx-math-error{
+  display:inline-block;padding:2px 8px;border-radius:7px;
+  background:#FDECEA;border:1px solid #F3C0B7;color:#B42318;
+  font-size:12.5px;line-height:1.6;
+}
+.fx-math-error code{font-size:12px;background:rgba(180,35,24,.08);padding:0 4px;border-radius:4px}
+@media (prefers-color-scheme: dark){
+  .fx-math-error{background:#3A1B1A;border-color:#6B2A25;color:#FFB4A0}
+}

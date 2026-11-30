@@ -1780,3 +1780,7 @@ body.focus-mode .writebar{position:fixed;left:50%;transform:translateX(-50%);bot
 @media (prefers-color-scheme: dark){
   body.focus-mode{background:var(--base)}
 }
+
+/* 修复：通用 dialog 样式不能覆盖「关闭状态不可见」 */
+.fx-dialog:not([open]){display:none}
+.fx-dialog[open]{display:flex}

@@ -554,7 +554,7 @@ test("previewDocument：内联 CSS、去脚本、改写相对路径与图片地�
   assert.doesNotMatch(out, /<script/i, "站点脚本必须移除");
   assert.match(out, /href="https:\/\/pc-fixboxs\.yuanabd\.cn\/index\.html"/);
   assert.match(out, /src="https:\/\/pc-fixboxs\.yuanabd\.cn\/img\/demo\.png"/);
-  assert.match(out, /src="https:\/\/pc-fixboxs\.yuanabd\.cn\/media\/upload\.png"/);
+  assert.match(out, /src="\/media\/upload\.png"/, "上传图片应走后台同源 /media，预览才能立刻看到");
   assert.match(out, /fx-preloader[^}]*display:none/, "预览必须用 CSS 隐藏站点首屏遮罩");
 });
 
@@ -570,7 +570,7 @@ test("previewDocument：对真实 build-fix 输出可用（图片可渲染、无
   assert.ok(out.length > 2000);
   assert.doesNotMatch(out, /<link\b[^>]*stylesheet/i);
   assert.doesNotMatch(out, /<script/i);
-  assert.match(out, /<img[^>]+src="https:\/\/pc-fixboxs\.yuanabd\.cn\/media\/x\.png"/);
+  assert.match(out, /<img[^>]+src="\/media\/x\.png"/);
 });
 
 test("编辑器：正文图片清单容器 + 预览请求走 urlencoded（form 解析才能拿到 _csrf）", function () {

@@ -1309,6 +1309,7 @@ function layout(title, bodyHtml, opts) {
           "<div><dt><kbd>A</kbd></dt><dd>通过并发布（审核台）</dd></div>" +
           "<div><dt><kbd>R</kbd></dt><dd>退回修改，并跳到意见输入框（审核台）</dd></div>" +
           "<div><dt><kbd>F</kbd></dt><dd>专注模式：隐藏侧栏与检查清单，只留正文</dd></div>" +
+          "<div><dt><kbd>Shift</kbd><kbd>F</kbd></dt><dd>专注模式全屏（浏览器全屏）</dd></div>" +
           "<div><dt><kbd>?</kbd></dt><dd>打开 / 关闭这个帮助</dd></div>" +
           "<div><dt><kbd>Esc</kbd></dt><dd>关闭弹层；在全屏分栏里退出</dd></div>" +
         "</dl></dialog>"
@@ -2055,12 +2056,17 @@ function editorPage(opts) {
           '<span class="md-toolbar__sep"></span>' +
           '<button class="btn btn--icon" type="button" data-history-open title="编辑历史：恢复本次打开后的任意快照" aria-label="编辑历史">' + icon("clock", 16) + "</button>" +
           '<button class="btn btn--icon" type="button" data-fs-open title="全屏分栏：左侧可编辑原文，右侧实时渲染" aria-label="打开全屏分栏预览">' + icon("fullscreen", 16) + "</button>" +
-          '<span class="md-toolbar__hint">支持拖入 / 粘贴图片 · Ctrl+S 保存</span>' +
+          '<span class="md-toolbar__hint">拖入 / 粘贴 · Ctrl+S 保存</span>' +
+          '<label class="md-toolbar__opt" title="上传前自动压缩强度：高清 / 标准 / 省流">压缩' +
+            '<select id="fx-compress-preset" aria-label="图片压缩强度">' +
+              '<option value="high">高清</option><option value="standard" selected>标准</option><option value="light">省流</option>' +
+            "</select></label>" +
         '</div>' +
         /* 正文图片清单：上传/粘贴后立刻显示路径 + 缩略图，点路径打开原图 */
         '<div id="fx-uploads" class="fx-uploads" hidden aria-label="正文中的图片"></div>' +
         '<div id="fx-upload-progress" class="fx-upbar" hidden aria-live="polite">' +
-          '<span class="fx-upbar__t"></span><span class="fx-upbar__track"><i></i></span></div>' +
+          '<span class="fx-upbar__t"></span><span class="fx-upbar__track"><i></i></span>' +
+          '<button class="fx-upbar__cancel" type="button" data-upload-cancel>取消</button></div>' +
         /* 正文框的可访问名称：视觉上分组标题已经说明「正文」，但读屏进入 textarea 时
            没有 label 只会播报「多行文本」——用 sr-only label 补齐，不占版面。 */
         '<label class="sr-only" for="body">正文（Markdown）</label>' +
@@ -2141,6 +2147,7 @@ function editorPage(opts) {
       '<a class="btn btn--sm btn--ghost" href="#body" data-jump="body">跳到正文</a>' +
       '<button class="btn btn--sm" type="button" data-fs-open>全屏分栏</button>' +
       '<button class="btn btn--sm" type="button" data-focus-toggle aria-pressed="false" title="专注模式（F）：只留正文，隐藏侧栏与检查清单">' + icon("eye", 15) + " <span>专注</span></button>" +
+      '<button class="btn btn--sm focus-fullscreen" type="button" data-focus-fullscreen title="专注模式全屏（Shift+F）">' + icon("fullscreen", 15) + " <span>全屏</span></button>" +
       '<button class="btn btn--sm" type="submit" name="action" value="save">保存草稿</button>' +
       buttons +
       (!isNew && opts.canSubmit && F.status === "draft"
@@ -2274,6 +2281,7 @@ function editorPage(opts) {
       '<div class="fx-dialog__bd">' +
         '<p class="muted" style="margin:0;font-size:11.5px">只记录本次打开页面后的修改（最多 30 条），关闭标签页后清空；恢复前会先保留当前内容。</p>' +
         '<ol id="fx-history-list" class="fx-history__list"></ol>' +
+        '<div id="fx-history-diff" class="fx-history__diff" hidden></div>' +
       "</div>" +
       '<footer class="fx-dialog__ft"><button class="btn btn--sm" type="button" data-history-close>取消</button></footer>' +
     "</dialog>" +

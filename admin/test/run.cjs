@@ -817,6 +817,24 @@ test("第九轮：专注大纲、编辑历史、图片压缩、公式行号", fu
   assert.match(csp, /img-src[^;]*blob:/, "CSP 需要放行 blob:（上传前压缩用）");
 });
 
+test("第十轮：压缩强度、上传取消、专注全屏、历史对比", function () {
+  const fsx = fs.readFileSync(path.join(__dirname, "..", "public", "editor.js"), "utf8");
+  ["COMPRESS_PRESETS", "uploadState", "diffLines", "histShowDiff", "requestFullscreen", "data-upload-cancel"]
+    .forEach(function (k) { assert.ok(fsx.indexOf(k) >= 0, "editor.js 缺少 " + k); });
+
+  const editor = views.editorPage({
+    isExisting: false, meta: { version: "1.0", risk: "需谨慎", difficulty: "入门" },
+    body: "## 一句话结论\n\n内容\n", slug: "demo", csrf: "c",
+    taxonomy: { domains: [{ id: "win", name: "Windows", cats: [{ id: "c1", name: "网络" }] }],
+      enums: { risk: ["需谨慎"], difficulty: ["入门"], sourceType: ["官方文档"] } },
+    mediaItems: []
+  });
+  assert.match(editor, /id="fx-compress-preset"/, "需要压缩强度选择");
+  assert.match(editor, /data-upload-cancel/, "上传进度需要取消按钮");
+  assert.match(editor, /data-focus-fullscreen/, "专注模式需要全屏按钮");
+  assert.match(editor, /id="fx-history-diff"/, "历史弹层需要对比面板");
+});
+
 test("编辑器：全屏分栏（左原文可编辑 / 右实时渲染）结构与脚本", function () {
   const html = views.editorPage({
     isExisting: false, meta: { version: "1.0", risk: "需谨慎", difficulty: "入门" },

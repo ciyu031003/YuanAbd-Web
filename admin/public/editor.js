@@ -695,7 +695,45 @@
   });
   if (imgMetaDlg) imgMetaDlg.addEventListener("click", function (e) { if (e.target === imgMetaDlg) imgMetaDlg.close(); });
 
-  /* 大图上传前在浏览器里压缩：最长边 1600px、WebP 质量 0.85。
+  /* 图片压缩强度：高清 / 标准 / 省流，存在本机 */
+  var COMPRESS_KEY = "fx-compress-preset";
+  var COMPRESS_PRESETS = {
+    high: { max: 2000, q: 0.92, label: "高清" },
+    standard: { max: 1600, q: 0.85, label: "标准" },
+    light: { max: 1280, q: 0.72, label: "省流" }
+  };
+  function compressPreset() {
+    try {
+      var v = localStorage.getItem(COMPRESS_KEY);
+      if (COMPRESS_PRESETS[v]) return COMPRESS_PRESETS[v];
+    } catch (e) {}
+    return COMPRESS_PRESETS.standard;
+  }
+  (function bindCompressSelect() {
+    var sel = document.getElementById("fx-compress-preset");
+    if (!sel) return;
+    try { var saved = localStorage.getItem(COMPRESS_KEY); if (COMPRESS_PRESETS[saved]) sel.value = saved; } catch (e) {}
+    sel.addEventListener("change", function () {
+      try { localStorage.setItem(COMPRESS_KEY, sel.value); } catch (e) {}
+      var p = COMPRESS_PRESETS[sel.value] || COMPRESS_PRESETS.standard;
+      note("图片压缩：" + p.label + "（最长边 " + p.max + "px）");
+    });
+  })();
+
+  /* 上传队列状态：同一时间只允许一批，进度条上可取消 */
+  var uploadState = null;
+  var uploadCancelBtn = document.querySelector("[data-upload-cancel]");
+  if (uploadCancelBtn) {
+    uploadCancelBtn.addEventListener("click", function () {
+      if (uploadState) {
+        uploadState.cancelled = true;
+        uploadCancelBtn.disabled = true;
+        uploadCancelBtn.textContent = "正在取消…";
+      }
+    });
+  }
+
+  /* 大图上传前在浏览器里压缩：按压缩强度设置最长边与 WebP 质量。
      手机截图常见 3–8MB，压缩后通常几百 KB，文章体积和加载速度都会好很多。 */
   function compressImage(file) {
     if (!file || !/^image\/(jpeg|png|webp)$/i.test(file.type || "")) return Promise.resolve({ file: file, saved: 0 });
@@ -705,7 +743,8 @@
       var img = new Image();
       img.onload = function () {
         try {
-          var max = 1600;
+          var preset = compressPreset();
+          var max = preset.max;
           var w = img.naturalWidth || img.width, h = img.naturalHeight || img.height;
           var scale = Math.min(1, max / Math.max(w, h));
           var cw = Math.max(1, Math.round(w * scale)), ch = Math.max(1, Math.round(h * scale));
@@ -718,7 +757,7 @@
             var name = file.name.replace(/\.(png|jpe?g|webp)$/i, "") + ".webp";
             var nf = new File([blob], name, { type: "image/webp" });
             resolve({ file: nf, saved: file.size - nf.size, original: file.size });
-          }, "image/webp", 0.85);
+          }, "image/webp", compressPreset().q);
         } catch (e) {
           URL.revokeObjectURL(url);
           resolve({ file: file, saved: 0 });
@@ -753,6 +792,7 @@
       return f && /^image\//.test(f.type || "");
     });
     if (!list.length) return;
+    if (uploadState) { note("正在上传，请等当前批次完成或点取消", "err"); return; }
     var altBase = presetAlt;
     if (altBase === undefined) {
       altBase = window.prompt(list.length > 1
@@ -772,55 +812,74 @@
       bar.querySelector(".fx-upbar__track i").style.width = pct + "%";
     }
     var done = 0, okItems = [], failed = [], savedTotal = 0;
-    function step() {
-      if (done >= list.length) {
-        if (okItems.length) {
-          insertAtCursor("\n" + okItems.map(function (it) { return "![" + it.alt + "](" + it.md + ")"; }).join("\n\n") + "\n");
-          refreshUploadChips();
-        }
-        barText("上传完成", 100);
-        setTimeout(function () { if (bar) bar.hidden = true; }, 1400);
-        var first = okItems[0];
-        var savedNote = savedTotal > 0 ? "（已压缩节省 " + Math.round(savedTotal / 1024) + " KB）" : "";
-        if (failed.length) {
-          var failMsg = (okItems.length ? "已上传 " + okItems.length + " 张，" : "") + failed.length + " 张失败" +
-            (failed[0] && failed[0].error ? "：" + failed[0].error : "");
-          note(failMsg, "err", {
-            label: "重试失败项",
-            fn: function () { uploadFiles(failed.map(function (x) { return x.file; }), source, altBase); }
-          });
-          return;
-        }
-        if (okItems.length === 1) {
-          var msg = "已插入图片" + savedNote;
-          if (source === "paste" || source === "drop") {
-            var shown = false;
-            try { shown = localStorage.getItem("fx-paste-tip-v1") === "1"; } catch (e) {}
-            msg = "已插入" + (source === "paste" ? "粘贴" : "拖入") + "的图片";
-            if (!shown) {
-              msg += "：建议补充图注，读者更容易看懂";
-              try { localStorage.setItem("fx-paste-tip-v1", "1"); } catch (e) {}
-            }
-          }
-          note(msg, "ok", {
-            label: "补充图注",
-            fn: function () { openImageMeta(findImageIndexByPath(first.md)); }
-          });
-        } else {
-          note("已上传 " + okItems.length + " 张图片" + savedNote, "ok");
-        }
+    var state = uploadState = { cancelled: false };
+    if (uploadCancelBtn) {
+      uploadCancelBtn.hidden = false;
+      uploadCancelBtn.disabled = false;
+      uploadCancelBtn.textContent = "取消";
+    }
+    function resetBar() {
+      uploadState = null;
+      if (uploadCancelBtn) { uploadCancelBtn.hidden = true; uploadCancelBtn.disabled = false; uploadCancelBtn.textContent = "取消"; }
+    }
+    function finish(label) {
+      if (okItems.length) {
+        insertAtCursor("\n" + okItems.map(function (it) { return "![" + it.alt + "](" + it.md + ")"; }).join("\n\n") + "\n");
+        refreshUploadChips();
+      }
+      barText(label + (okItems.length ? "（已完成 " + okItems.length + "/" + list.length + " 张）" : ""), 100);
+      setTimeout(function () { if (bar) bar.hidden = true; }, 1400);
+      resetBar();
+      if (state.cancelled) {
+        note("已取消上传" + (okItems.length ? "，已插入 " + okItems.length + " 张已完成的图片" : ""), okItems.length ? "ok" : "err");
         return;
       }
+      var first = okItems[0];
+      var savedNote = savedTotal > 0 ? "（已压缩节省 " + Math.round(savedTotal / 1024) + " KB）" : "";
+      if (failed.length) {
+        var failMsg = (okItems.length ? "已上传 " + okItems.length + " 张，" : "") + failed.length + " 张失败" +
+          (failed[0] && failed[0].error ? "：" + failed[0].error : "");
+        note(failMsg, "err", {
+          label: "重试失败项",
+          fn: function () { uploadFiles(failed.map(function (x) { return x.file; }), source, altBase); }
+        });
+        return;
+      }
+      if (okItems.length === 1) {
+        var msg = "已插入图片" + savedNote;
+        if (source === "paste" || source === "drop") {
+          var shown = false;
+          try { shown = localStorage.getItem("fx-paste-tip-v1") === "1"; } catch (e) {}
+          msg = "已插入" + (source === "paste" ? "粘贴" : "拖入") + "的图片";
+          if (!shown) {
+            msg += "：建议补充图注，读者更容易看懂";
+            try { localStorage.setItem("fx-paste-tip-v1", "1"); } catch (e) {}
+          }
+        }
+        note(msg, "ok", {
+          label: "补充图注",
+          fn: function () { openImageMeta(findImageIndexByPath(first.md)); }
+        });
+      } else {
+        note("已上传 " + okItems.length + " 张图片" + savedNote, "ok");
+      }
+    }
+    function step() {
+      if (state.cancelled) { finish("已取消"); return; }
+      if (done >= list.length) { finish("上传完成"); return; }
       barText("正在处理 " + (done + 1) + "/" + list.length + "：" + list[done].name, Math.round(done / list.length * 100));
       var f = list[done];
       compressImage(f)
         .then(function (cr) {
           if (cr.saved > 0) savedTotal += cr.saved;
+          if (state.cancelled) return Promise.reject(new Error("cancelled"));
           barText("正在上传 " + (done + 1) + "/" + list.length + "：" + cr.file.name, Math.round(done / list.length * 100));
           return uploadRaw(cr.file, altFor(done));
         })
         .then(function (p) { okItems.push({ alt: altFor(done), md: p.md }); })
-        .catch(function (e) { failed.push({ file: f, alt: altFor(done), error: e && e.message }); })
+        .catch(function (e) {
+          if (!(e && e.message === "cancelled")) failed.push({ file: f, alt: altFor(done), error: e && e.message });
+        })
         .then(function () { done++; step(); });
     }
     step();
@@ -1381,6 +1440,63 @@
     var l = String(v || "").split(/\r?\n/).filter(function (x) { return x.trim(); })[0] || "";
     return l.replace(/^#+\s*/, "").slice(0, 40);
   }
+  function escHtml(s) {
+    return String(s === undefined || s === null ? "" : s)
+      .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+  }
+  /* 行级 diff：先裁掉公共前后缀，再对中间块做 LCS；超大块退化为「全删 + 全加」 */
+  function diffLines(aText, bText) {
+    var a = String(aText || "").split("\n"), b = String(bText || "").split("\n");
+    var s = 0;
+    while (s < a.length && s < b.length && a[s] === b[s]) s++;
+    var ea = a.length, eb = b.length;
+    while (ea > s && eb > s && a[ea - 1] === b[eb - 1]) { ea--; eb--; }
+    var A = a.slice(s, ea), B = b.slice(s, eb), ops = [];
+    if (A.length * B.length > 250000) {
+      A.forEach(function (x) { ops.push({ t: "del", v: x }); });
+      B.forEach(function (x) { ops.push({ t: "add", v: x }); });
+      return ops;
+    }
+    var n = A.length, m = B.length, i, j;
+    var dp = [];
+    for (i = 0; i <= n; i++) { dp[i] = new Array(m + 1); for (j = 0; j <= m; j++) dp[i][j] = 0; }
+    for (i = n - 1; i >= 0; i--) {
+      for (j = m - 1; j >= 0; j--) {
+        dp[i][j] = A[i] === B[j] ? dp[i + 1][j + 1] + 1 : Math.max(dp[i + 1][j], dp[i][j + 1]);
+      }
+    }
+    i = 0; j = 0;
+    while (i < n && j < m) {
+      if (A[i] === B[j]) { ops.push({ t: "ctx", v: A[i] }); i++; j++; }
+      else if (dp[i + 1][j] >= dp[i][j + 1]) { ops.push({ t: "del", v: A[i] }); i++; }
+      else { ops.push({ t: "add", v: B[j] }); j++; }
+    }
+    while (i < n) { ops.push({ t: "del", v: A[i++] }); }
+    while (j < m) { ops.push({ t: "add", v: B[j++] }); }
+    return ops;
+  }
+  function histShowDiff(idx) {
+    var panel = document.getElementById("fx-history-diff");
+    if (!panel || !ta || !hist[idx]) return;
+    var h = hist[idx];
+    var ops = diffLines(h.v, ta.value);
+    var add = 0, del = 0;
+    ops.forEach(function (o) { if (o.t === "add") add++; else if (o.t === "del") del++; });
+    var out = '<div class="fx-history__diffhd">对比：' + histTime(h.t) + " → 当前 · <b>+" + add + "</b> / <b>-" + del + "</b> 行</div>";
+    var shown = 0;
+    ops.forEach(function (o) {
+      if (o.t === "ctx" || shown >= 300) return;
+      shown++;
+      out += '<div class="fx-diff__line fx-diff__line--' + o.t + '"><span class="fx-diff__sign">' +
+        (o.t === "add" ? "+" : "-") + "</span><span>" + escHtml(o.v) + "</span></div>";
+    });
+    if (!add && !del) out += '<div class="muted" style="padding:8px">与当前内容一致</div>';
+    if (shown >= 300) out += '<div class="muted" style="padding:6px 8px">仅显示前 300 行变化</div>';
+    panel.innerHTML = out;
+    panel.hidden = false;
+    panel.scrollTop = 0;
+  }
+
   function histRender() {
     var list = document.getElementById("fx-history-list");
     if (!list) return;
@@ -1408,7 +1524,13 @@
       btn.setAttribute("data-history-restore", String(i));
       btn.textContent = i === hist.length - 1 ? "当前" : "恢复";
       btn.disabled = i === hist.length - 1;
+      var cmp = document.createElement("button");
+      cmp.type = "button";
+      cmp.className = "btn btn--sm btn--ghost";
+      cmp.setAttribute("data-history-diff", String(i));
+      cmp.textContent = "对比";
       li.appendChild(main);
+      li.appendChild(cmp);
       li.appendChild(btn);
       list.appendChild(li);
     }
@@ -1418,7 +1540,15 @@
     if (e.target.closest("[data-history-open]")) {
       e.preventDefault();
       histRender();
+      var diffPanel = document.getElementById("fx-history-diff");
+      if (diffPanel) { diffPanel.hidden = true; diffPanel.innerHTML = ""; }
       if (histDlg) histDlg.showModal();
+      return;
+    }
+    var diffBtn = e.target.closest("[data-history-diff]");
+    if (diffBtn) {
+      e.preventDefault();
+      histShowDiff(Number(diffBtn.getAttribute("data-history-diff")));
       return;
     }
     if (e.target.closest("[data-history-close]")) { if (histDlg) histDlg.close(); return; }
@@ -1451,6 +1581,28 @@
     });
     try { localStorage.setItem(FOCUS_KEY, on ? "1" : "0"); } catch (e) {}
   }
+  var focusFullBtn = document.querySelector("[data-focus-fullscreen]");
+  function toggleFocusFullscreen() {
+    if (!document.body.classList.contains("focus-mode")) applyFocus(true);
+    if (document.fullscreenElement) {
+      if (document.exitFullscreen) document.exitFullscreen().catch(function () {});
+    } else if (document.documentElement.requestFullscreen) {
+      document.documentElement.requestFullscreen().catch(function () {});
+    }
+  }
+  function paintFocusFull() {
+    if (!focusFullBtn) return;
+    var sp = focusFullBtn.querySelector("span");
+    if (sp) sp.textContent = document.fullscreenElement ? "退出全屏" : "全屏";
+  }
+  if (focusFullBtn) {
+    focusFullBtn.addEventListener("click", function (e) {
+      e.preventDefault();
+      toggleFocusFullscreen();
+    });
+  }
+  document.addEventListener("fullscreenchange", paintFocusFull);
+  paintFocusFull();
   var focusInit = false;
   try { focusInit = localStorage.getItem(FOCUS_KEY) === "1"; } catch (e) {}
   if (focusInit) applyFocus(true);
@@ -1469,7 +1621,10 @@
     }
     if (e.ctrlKey || e.metaKey || e.altKey) return;
     if (document.querySelector("dialog[open]")) return;
-    if (e.key === "f" || e.key === "F") {
+    if (e.shiftKey && (e.key === "f" || e.key === "F")) {
+      e.preventDefault();
+      toggleFocusFullscreen();
+    } else if (e.key === "f" || e.key === "F") {
       e.preventDefault();
       applyFocus(!document.body.classList.contains("focus-mode"));
     } else if (e.key === "Escape" && document.body.classList.contains("focus-mode")) {

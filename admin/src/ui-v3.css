@@ -1819,3 +1819,42 @@ body.focus-mode .fx-focus-toc{
 
 /* 专注模式：底部重复的保存行交给固定操作条，这里隐藏 */
 body.focus-mode .editor-grid .row--end{display:none}
+
+/* =============================================================================
+   2026-12-02 · 压缩强度 / 上传取消 / 专注全屏 / 历史对比
+   ============================================================================= */
+
+/* 工具栏压缩强度 */
+.md-toolbar__opt{
+  display:inline-flex;align-items:center;gap:4px;margin-left:8px;
+  font-size:11px;color:var(--ink-3);white-space:nowrap;
+}
+.md-toolbar__opt select{
+  height:24px;padding:0 4px;font-size:11px;border-radius:6px;
+  border:1px solid var(--line);background:var(--surface);color:var(--ink-2);
+}
+
+/* 上传进度：取消按钮 */
+.fx-upbar__cancel{
+  flex:none;border:1px solid var(--line);background:var(--surface);color:var(--ink-2);
+  border-radius:7px;padding:3px 9px;font:inherit;font-size:11px;font-weight:600;cursor:pointer;
+}
+.fx-upbar__cancel:hover:not(:disabled){color:var(--warn);border-color:var(--warn)}
+.fx-upbar__cancel:disabled{opacity:.6;cursor:default}
+
+/* 专注模式：全屏按钮只在专注时出现 */
+.focus-fullscreen{display:none}
+body.focus-mode .focus-fullscreen{display:inline-flex}
+
+/* 历史对比面板 */
+.fx-history__diff{
+  margin-top:10px;padding:8px 10px;border:1px solid var(--line);border-radius:10px;
+  background:var(--surface-2);max-height:38vh;overflow:auto;
+  font-family:var(--mono);font-size:11.5px;line-height:1.6;
+}
+.fx-history__diff[hidden]{display:none}
+.fx-history__diffhd{font-family:var(--ink-2,inherit);font-size:11px;color:var(--ink-3);margin-bottom:6px}
+.fx-diff__line{display:flex;gap:8px;white-space:pre-wrap;word-break:break-word;padding:1px 4px;border-radius:3px}
+.fx-diff__line--add{background:rgba(61,213,152,.14)}
+.fx-diff__line--del{background:rgba(255,122,84,.14)}
+.fx-diff__sign{flex:none;width:10px;color:var(--ink-3)}

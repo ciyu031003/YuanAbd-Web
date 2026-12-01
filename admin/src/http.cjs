@@ -115,7 +115,8 @@ function securityHeaders(extra) {
       "default-src 'self'",
       // 图片额外放行站点源：编辑器分栏预览用 srcdoc iframe，会继承后台 CSP；
       // 文章配图托管在公开站点（/fixboxs/media、/fixboxs/img），不放行就只剩破图。
-      "img-src 'self' data: " + String(config.siteUrl || "").replace(/\/+$/, ""),
+      /* blob: 给「上传前浏览器内压缩」用（canvas 预览图），不涉及外站 */
+    "img-src 'self' data: blob: " + String(config.siteUrl || "").replace(/\/+$/, ""),
       "style-src 'self' 'unsafe-inline'",          // 内联样式（模板内联，无外部 CSS 依赖）
       "script-src 'self'",
       "connect-src 'self'",

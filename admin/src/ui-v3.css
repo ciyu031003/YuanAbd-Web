@@ -1816,3 +1816,6 @@ body.focus-mode .fx-focus-toc{
 .fx-history__main b{font-family:var(--mono);font-size:12px;color:var(--ink)}
 .fx-history__main .muted{font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .fx-history .fx-dialog__bd{gap:10px}
+
+/* 专注模式：底部重复的保存行交给固定操作条，这里隐藏 */
+body.focus-mode .editor-grid .row--end{display:none}

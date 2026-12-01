@@ -803,6 +803,11 @@ test("第九轮：专注大纲、编辑历史、图片压缩、公式行号", fu
   const build = require(path.join(__dirname, "..", "..", "build-fix.cjs"));
   const bad = build.mdToHtml("## A\n\n第一段。\n\n行内 $\\frac{a$ 错误。\n");
   assert.match(bad, /公式语法错误（第 5 行）/, "公式错误应带行号");
+
+  const h = require(path.join(__dirname, "..", "src", "http.cjs"));
+  const headers = h.securityHeaders();
+  const csp = headers["Content-Security-Policy"] || "";
+  assert.match(csp, /img-src[^;]*blob:/, "CSP 需要放行 blob:（上传前压缩用）");
 });
 
 test("编辑器：全屏分栏（左原文可编辑 / 右实时渲染）结构与脚本", function () {

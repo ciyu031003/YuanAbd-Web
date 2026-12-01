@@ -783,7 +783,9 @@
         var first = okItems[0];
         var savedNote = savedTotal > 0 ? "（已压缩节省 " + Math.round(savedTotal / 1024) + " KB）" : "";
         if (failed.length) {
-          note((okItems.length ? "已上传 " + okItems.length + " 张，" : "") + failed.length + " 张失败", "err", {
+          var failMsg = (okItems.length ? "已上传 " + okItems.length + " 张，" : "") + failed.length + " 张失败" +
+            (failed[0] && failed[0].error ? "：" + failed[0].error : "");
+          note(failMsg, "err", {
             label: "重试失败项",
             fn: function () { uploadFiles(failed.map(function (x) { return x.file; }), source, altBase); }
           });
@@ -818,7 +820,7 @@
           return uploadRaw(cr.file, altFor(done));
         })
         .then(function (p) { okItems.push({ alt: altFor(done), md: p.md }); })
-        .catch(function () { failed.push({ file: f, alt: altFor(done) }); })
+        .catch(function (e) { failed.push({ file: f, alt: altFor(done), error: e && e.message }); })
         .then(function () { done++; step(); });
     }
     step();

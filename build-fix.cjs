@@ -39,16 +39,17 @@ function siteIcon(name, size) {
     'stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">' +
     inner + "</svg>";
 }
-function renderMath(tex, display) {
+function renderMath(tex, display, lineNo) {
   if (!KATEX) return null;
   var src = String(tex).trim();
+  var where = (typeof lineNo === "number" && lineNo >= 0) ? "（第 " + (lineNo + 1) + " 行）" : "";
   try {
     return KATEX.renderToString(src, {
       output: "mathml", displayMode: !!display, throwOnError: true, strict: false
     });
   } catch (e) {
-    /* 公式语法错误不阻塞构建：输出可读的行内错误，作者在预览里能直接看到 */
-    return '<span class="fx-math-error" role="note">公式语法错误：<code>' + esc(src) + "</code></span>";
+    /* 公式语法错误不阻塞构建：输出可读的行内错误 + 行号，作者在预览里能直接定位 */
+    return '<span class="fx-math-error" role="note">公式语法错误' + where + '：<code>' + esc(src) + "</code></span>";
   }
 }
 
@@ -225,7 +226,7 @@ function safeUrl(u, forImage) {
   return true; // 相对路径 / 锚点
 }
 
-function inline(s) {
+function inline(s, lineNo) {
   /* 先把行内代码与公式抽成占位符，再转义其余文本：
      否则代码里的 $x$、**、[]() 会被当成 Markdown 语法改写。 */
   const stash = [];
@@ -235,7 +236,7 @@ function inline(s) {
     return "\u0000" + (stash.length - 1) + "\u0000";
   });
   t = t.replace(/\$([^\s$](?:[^$\n]*[^\s$])?)\$/g, function (m, tex) {
-    const h = renderMath(tex, false);
+    const h = renderMath(tex, false, lineNo);
     if (!h) return m;
     stash.push('<span class="fx-math fx-math--inline">' + h + "</span>");
     return "\u0000" + (stash.length - 1) + "\u0000";
@@ -295,6 +296,7 @@ function mdToHtml(md) {
 
     /* 独立公式：$$ … $$（支持单行与多行）→ MathML */
     if (/^\s*\$\$/.test(line)) {
+      const startLine = i;
       let tex = line.replace(/^\s*\$\$/, "");
       i++;
       if (!tex.trim()) {
@@ -305,7 +307,7 @@ function mdToHtml(md) {
       } else {
         tex = tex.replace(/\$\$\s*$/, "");
       }
-      const html = renderMath(tex, true);
+      const html = renderMath(tex, true, startLine);
       if (html) out.push('<div class="fx-math fx-math--block">' + html + "</div>");
       else out.push("<p>" + esc(tex.trim()) + "</p>");
       continue;
@@ -331,18 +333,19 @@ function mdToHtml(md) {
     if (h) {
       const lvl = Math.min(h[1].length + 1, 4);
       const txt = h[2].trim();
-      if (lvl <= 3) out.push("<h" + lvl + ' class="fx-h' + lvl + '" id="' + slugify(txt) + '">' + inline(txt) + "</h" + lvl + ">");
-      else out.push('<h3 class="fx-h3" style="font-size:16.5px">' + inline(txt) + "</h3>");
+      if (lvl <= 3) out.push("<h" + lvl + ' class="fx-h' + lvl + '" id="' + slugify(txt) + '">' + inline(txt, i) + "</h" + lvl + ">");
+      else out.push('<h3 class="fx-h3" style="font-size:16.5px">' + inline(txt, i) + "</h3>");
       i++;
       continue;
     }
     if (/^\s*\d+[.)]\s+/.test(line)) {
       const items = [];
       while (i < lines.length && /^\s*\d+[.)]\s+/.test(lines[i])) {
+        const itemLine = i;
         let txt = lines[i].replace(/^\s*\d+[.)]\s+/, "");
         i++;
         while (i < lines.length && /^\s{2,}\S/.test(lines[i]) && !/^\s*\d+[.)]\s+/.test(lines[i])) { txt += " " + lines[i].trim(); i++; }
-        items.push("<li>" + inline(txt) + "</li>");
+        items.push("<li>" + inline(txt, itemLine) + "</li>");
       }
       out.push('<ol class="fx-ol">' + items.join("") + "</ol>");
       continue;
@@ -350,6 +353,7 @@ function mdToHtml(md) {
     if (/^\s*[-*+]\s+/.test(line)) {
       const items = [], checks = [];
       while (i < lines.length && /^\s*[-*+]\s+/.test(lines[i])) {
+        const itemLine = i;
         let txt = lines[i].replace(/^\s*[-*+]\s+/, "");
         i++;
         while (i < lines.length && /^\s{2,}\S/.test(lines[i]) && !/^\s*[-*+]\s+/.test(lines[i])) { txt += " " + lines[i].trim(); i++; }
@@ -357,7 +361,7 @@ function mdToHtml(md) {
         if (m) {
           const on = m[1].toLowerCase() === "x";
           checks.push('<li class="fx-check' + (on ? " is-on" : "") + '"><span class="fx-check__box" aria-hidden="true">' + (on ? siteIcon("check", 11) : "") + "</span>" + inline(m[2]) + "</li>");
-        } else items.push("<li>" + inline(txt) + "</li>");
+        } else items.push("<li>" + inline(txt, itemLine) + "</li>");
       }
       if (items.length) out.push('<ul class="fx-ul">' + items.join("") + "</ul>");
       if (checks.length) out.push('<ul class="fx-checklist">' + checks.join("") + "</ul>");
@@ -369,7 +373,7 @@ function mdToHtml(md) {
       i++;
       let cap = "";
       if (i < lines.length && lines[i].trim() && !/^(#{1,4}\s|\s*[-*+]\s|\s*\d+[.)]\s|\s*>|\s*\||\s*!\[)/.test(lines[i])) {
-        cap = inline(lines[i].trim());
+        cap = inline(lines[i].trim(), i);
         i++;
       }
       const credM = figSrc.match(/^([^\s]+)\s+"([^"]*)"$/);
@@ -383,11 +387,12 @@ function mdToHtml(md) {
       continue;
     }
     if (!line.trim()) { i++; continue; }
+    const paraLine = i;
     const buf = [line]; i++;
     while (i < lines.length && lines[i].trim() &&
            !/^(#{1,4}\s|\s*[-*+]\s|\s*\d+[.)]\s|\s*>|\s*\||\s*!\[)/.test(lines[i]) &&
            !new RegExp("^\\s*" + BT + "{3,}").test(lines[i])) { buf.push(lines[i]); i++; }
-    out.push('<p class="fx-p">' + inline(buf.join(" ")) + "</p>");
+    out.push('<p class="fx-p">' + inline(buf.join(" "), paraLine) + "</p>");
   }
   return out.join("\n");
 }

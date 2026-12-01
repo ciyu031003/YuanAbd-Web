@@ -784,6 +784,27 @@ test("第八轮：批量上传进度、专注模式、公式错误提示", funct
   assert.doesNotMatch(good, /fx-math-error/);
 });
 
+test("第九轮：专注大纲、编辑历史、图片压缩、公式行号", function () {
+  const fsx = fs.readFileSync(path.join(__dirname, "..", "public", "editor.js"), "utf8");
+  ["fx-focus-toc", "HIST_KEY", "histRender", "compressImage", "data-history-restore"]
+    .forEach(function (k) { assert.ok(fsx.indexOf(k) >= 0, "editor.js 缺少 " + k); });
+
+  const editor = views.editorPage({
+    isExisting: false, meta: { version: "1.0", risk: "需谨慎", difficulty: "入门" },
+    body: "## 一句话结论\n\n内容\n", slug: "demo", csrf: "c",
+    taxonomy: { domains: [{ id: "win", name: "Windows", cats: [{ id: "c1", name: "网络" }] }],
+      enums: { risk: ["需谨慎"], difficulty: ["入门"], sourceType: ["官方文档"] } },
+    mediaItems: []
+  });
+  assert.match(editor, /id="fx-focus-toc"/, "需要专注模式浮动大纲");
+  assert.match(editor, /id="fx-history"/, "需要编辑历史弹层");
+  assert.match(editor, /data-history-open/);
+
+  const build = require(path.join(__dirname, "..", "..", "build-fix.cjs"));
+  const bad = build.mdToHtml("## A\n\n第一段。\n\n行内 $\\frac{a$ 错误。\n");
+  assert.match(bad, /公式语法错误（第 5 行）/, "公式错误应带行号");
+});
+
 test("编辑器：全屏分栏（左原文可编辑 / 右实时渲染）结构与脚本", function () {
   const html = views.editorPage({
     isExisting: false, meta: { version: "1.0", risk: "需谨慎", difficulty: "入门" },

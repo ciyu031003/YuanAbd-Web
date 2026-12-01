@@ -2053,6 +2053,7 @@ function editorPage(opts) {
           '<button class="btn btn--icon" type="button" data-upload-image title="上传图片（也可直接粘贴/拖入）" aria-label="上传图片">' + icon("imagePlus", 16) + "</button>" +
           '<input type="file" id="fx-img-file" accept="image/png,image/jpeg,image/webp,image/gif,image/avif" multiple hidden>' +
           '<span class="md-toolbar__sep"></span>' +
+          '<button class="btn btn--icon" type="button" data-history-open title="编辑历史：恢复本次打开后的任意快照" aria-label="编辑历史">' + icon("clock", 16) + "</button>" +
           '<button class="btn btn--icon" type="button" data-fs-open title="全屏分栏：左侧可编辑原文，右侧实时渲染" aria-label="打开全屏分栏预览">' + icon("fullscreen", 16) + "</button>" +
           '<span class="md-toolbar__hint">支持拖入 / 粘贴图片 · Ctrl+S 保存</span>' +
         '</div>' +
@@ -2123,6 +2124,12 @@ function editorPage(opts) {
           tocHost + '</div>' +
       "</div>" +
     "</div>" +
+
+    /* 专注模式下的浮动大纲（正常模式用右侧「段落导航」，专注时侧栏隐藏） */
+    '<nav id="fx-focus-toc" class="fx-focus-toc" aria-label="段落大纲">' +
+      '<div class="fx-focus-toc__hd">本页大纲</div>' +
+      '<ol id="fx-focus-toc-list"></ol>' +
+    "</nav>" +
 
     /* 常驻底部操作条：长表单滚到任何位置都能保存/提交/预览 */
     '<div class="writebar" id="writebar">' +
@@ -2258,6 +2265,17 @@ function editorPage(opts) {
       "</div>" +
       '<footer class="fx-dialog__ft"><button class="btn btn--sm" type="button" data-img-meta-close>取消</button>' +
         '<button class="btn btn--sm btn--primary" type="button" data-img-meta-save>保存说明</button></footer>' +
+    "</dialog>" +
+
+    /* 编辑历史：本次打开后的快照，可在写坏时恢复 */
+    '<dialog id="fx-history" class="fx-dialog fx-history" aria-labelledby="fx-history-title">' +
+      '<header class="fx-dialog__hd"><h2 id="fx-history-title">编辑历史</h2>' +
+        '<button class="btn btn--sm" type="button" data-history-close>关闭（Esc）</button></header>' +
+      '<div class="fx-dialog__bd">' +
+        '<p class="muted" style="margin:0;font-size:11.5px">只记录本次打开页面后的修改（最多 30 条），关闭标签页后清空；恢复前会先保留当前内容。</p>' +
+        '<ol id="fx-history-list" class="fx-history__list"></ol>' +
+      "</div>" +
+      '<footer class="fx-dialog__ft"><button class="btn btn--sm" type="button" data-history-close>取消</button></footer>' +
     "</dialog>" +
 
     /* 编辑器 JS 动态按钮用的 SVG（统一取自 Lucide 数据，避免在脚本里写字形） */

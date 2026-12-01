@@ -212,6 +212,14 @@
       var rt = document.getElementById("rt");
       if (rt) rt.textContent = text.length ? "约 " + Math.max(1, Math.round(text.length / 400)) + " 分钟读完" : "";
     }
+    var focusList = document.getElementById("fx-focus-toc-list");
+    if (focusList) {
+      focusList.innerHTML = items.length
+        ? items.map(function (it) {
+            return '<li><a href="#" data-line="' + it.line + '">' + it.title.replace(/[<>&]/g, "") + "</a></li>";
+          }).join("")
+        : '<li class="muted">还没有「## 段落」</li>';
+    }
     if (!toc) return;
     if (!items.length) { toc.innerHTML = '<li class="muted">正文里还没有「## 段落」</li>'; return; }
     toc.innerHTML = items.map(function (it) {
@@ -219,19 +227,32 @@
     }).join("");
   }
 
+  function jumpToBodyLine(a) {
+    if (!a || !ta) return;
+    var target = parseInt(a.getAttribute("data-line"), 10);
+    var lines = ta.value.split(/\r?\n/);
+    var pos = 0;
+    for (var i = 0; i < target && i < lines.length; i++) pos += lines[i].length + 1;
+    ta.focus();
+    ta.setSelectionRange(pos, pos);
+    var lh = parseFloat(getComputedStyle(ta).lineHeight) || 22;
+    ta.scrollTop = Math.max(0, target * lh - lh * 3);
+  }
   if (toc) {
     toc.addEventListener("click", function (e) {
       var a = e.target.closest("a[data-line]");
-      if (!a || !ta) return;
+      if (!a) return;
       e.preventDefault();
-      var target = parseInt(a.getAttribute("data-line"), 10);
-      var lines = ta.value.split(/\r?\n/);
-      var pos = 0;
-      for (var i = 0; i < target && i < lines.length; i++) pos += lines[i].length + 1;
-      ta.focus();
-      ta.setSelectionRange(pos, pos);
-      var lh = parseFloat(getComputedStyle(ta).lineHeight) || 22;
-      ta.scrollTop = Math.max(0, target * lh - lh * 3);
+      jumpToBodyLine(a);
+    });
+  }
+  var focusToc = document.getElementById("fx-focus-toc");
+  if (focusToc) {
+    focusToc.addEventListener("click", function (e) {
+      var a = e.target.closest("a[data-line]");
+      if (!a) return;
+      e.preventDefault();
+      jumpToBodyLine(a);
     });
   }
 
@@ -608,7 +629,12 @@
     img.alt = b.alt || "";
     document.getElementById("fx-img-view-meta").textContent =
       [b.caption || "（还没有图注）", b.source ? "来源：" + b.source : ""].filter(Boolean).join(" · ");
-    document.getElementById("fx-img-view-path").textContent = "图片路径：" + b.src;
+    var pathEl = document.getElementById("fx-img-view-path");
+    pathEl.textContent = "图片路径：" + b.src;
+    fetch("/media/" + name, { method: "HEAD" }).then(function (r) {
+      var n = Number(r.headers.get("content-length") || 0);
+      if (n > 0) pathEl.textContent += " · 大小：" + (n >= 1048576 ? (n / 1048576).toFixed(1) + " MB" : Math.round(n / 1024) + " KB");
+    }).catch(function () {});
     var open = document.getElementById("fx-img-view-open");
     if (open) open.href = "/media/" + name;
     imgViewDlg.showModal();
@@ -669,6 +695,40 @@
   });
   if (imgMetaDlg) imgMetaDlg.addEventListener("click", function (e) { if (e.target === imgMetaDlg) imgMetaDlg.close(); });
 
+  /* 大图上传前在浏览器里压缩：最长边 1600px、WebP 质量 0.85。
+     手机截图常见 3–8MB，压缩后通常几百 KB，文章体积和加载速度都会好很多。 */
+  function compressImage(file) {
+    if (!file || !/^image\/(jpeg|png|webp)$/i.test(file.type || "")) return Promise.resolve({ file: file, saved: 0 });
+    if (file.size <= 1.2 * 1024 * 1024) return Promise.resolve({ file: file, saved: 0 });
+    return new Promise(function (resolve) {
+      var url = URL.createObjectURL(file);
+      var img = new Image();
+      img.onload = function () {
+        try {
+          var max = 1600;
+          var w = img.naturalWidth || img.width, h = img.naturalHeight || img.height;
+          var scale = Math.min(1, max / Math.max(w, h));
+          var cw = Math.max(1, Math.round(w * scale)), ch = Math.max(1, Math.round(h * scale));
+          var c = document.createElement("canvas");
+          c.width = cw; c.height = ch;
+          c.getContext("2d").drawImage(img, 0, 0, cw, ch);
+          c.toBlob(function (blob) {
+            URL.revokeObjectURL(url);
+            if (!blob || blob.size >= file.size) { resolve({ file: file, saved: 0 }); return; }
+            var name = file.name.replace(/\.(png|jpe?g|webp)$/i, "") + ".webp";
+            var nf = new File([blob], name, { type: "image/webp" });
+            resolve({ file: nf, saved: file.size - nf.size, original: file.size });
+          }, "image/webp", 0.85);
+        } catch (e) {
+          URL.revokeObjectURL(url);
+          resolve({ file: file, saved: 0 });
+        }
+      };
+      img.onerror = function () { URL.revokeObjectURL(url); resolve({ file: file, saved: 0 }); };
+      img.src = url;
+    });
+  }
+
   function uploadRaw(file, alt) {
     var fd = new FormData();
     fd.append("_csrf", pageCsrf || "");
@@ -711,7 +771,7 @@
       bar.querySelector(".fx-upbar__t").textContent = t;
       bar.querySelector(".fx-upbar__track i").style.width = pct + "%";
     }
-    var done = 0, okItems = [], failed = [];
+    var done = 0, okItems = [], failed = [], savedTotal = 0;
     function step() {
       if (done >= list.length) {
         if (okItems.length) {
@@ -721,6 +781,7 @@
         barText("上传完成", 100);
         setTimeout(function () { if (bar) bar.hidden = true; }, 1400);
         var first = okItems[0];
+        var savedNote = savedTotal > 0 ? "（已压缩节省 " + Math.round(savedTotal / 1024) + " KB）" : "";
         if (failed.length) {
           note((okItems.length ? "已上传 " + okItems.length + " 张，" : "") + failed.length + " 张失败", "err", {
             label: "重试失败项",
@@ -729,7 +790,7 @@
           return;
         }
         if (okItems.length === 1) {
-          var msg = "已插入图片";
+          var msg = "已插入图片" + savedNote;
           if (source === "paste" || source === "drop") {
             var shown = false;
             try { shown = localStorage.getItem("fx-paste-tip-v1") === "1"; } catch (e) {}
@@ -744,13 +805,18 @@
             fn: function () { openImageMeta(findImageIndexByPath(first.md)); }
           });
         } else {
-          note("已上传 " + okItems.length + " 张图片", "ok");
+          note("已上传 " + okItems.length + " 张图片" + savedNote, "ok");
         }
         return;
       }
-      barText("正在上传 " + (done + 1) + "/" + list.length + "：" + list[done].name, Math.round(done / list.length * 100));
+      barText("正在处理 " + (done + 1) + "/" + list.length + "：" + list[done].name, Math.round(done / list.length * 100));
       var f = list[done];
-      uploadRaw(f, altFor(done))
+      compressImage(f)
+        .then(function (cr) {
+          if (cr.saved > 0) savedTotal += cr.saved;
+          barText("正在上传 " + (done + 1) + "/" + list.length + "：" + cr.file.name, Math.round(done / list.length * 100));
+          return uploadRaw(cr.file, altFor(done));
+        })
         .then(function (p) { okItems.push({ alt: altFor(done), md: p.md }); })
         .catch(function () { failed.push({ file: f, alt: altFor(done) }); })
         .then(function () { done++; step(); });
@@ -1282,6 +1348,93 @@
     });
     mediaDlg.addEventListener("click", function (e) { if (e.target === mediaDlg) mediaDlg.close(); });
   }
+
+  /* ---------------- 编辑历史：本次会话内的正文快照，可一键恢复 ---------------- */
+  var HIST_KEY = "fx-history:" + location.pathname.replace(/^\/+|\/+$/g, "").replace(/[^a-z0-9-]/gi, "-");
+  var hist = [];
+  try { hist = JSON.parse(sessionStorage.getItem(HIST_KEY) || "[]"); } catch (e) { hist = []; }
+  if (!Array.isArray(hist)) hist = [];
+  function histSave(force) {
+    if (!ta) return;
+    var v = ta.value;
+    if (!force && hist.length && hist[hist.length - 1].v === v) return;
+    hist.push({ t: Date.now(), v: v });
+    if (hist.length > 30) hist.shift();
+    try { sessionStorage.setItem(HIST_KEY, JSON.stringify(hist)); } catch (e) {}
+  }
+  if (ta) {
+    histSave(true);
+    var histTimer = null;
+    ta.addEventListener("input", function () {
+      if (histTimer) clearTimeout(histTimer);
+      histTimer = setTimeout(function () { histSave(false); }, 1500);
+    });
+  }
+  function histTime(t) {
+    var d = new Date(t);
+    var p = function (n) { return ("0" + n).slice(-2); };
+    return p(d.getHours()) + ":" + p(d.getMinutes()) + ":" + p(d.getSeconds());
+  }
+  function histFirstLine(v) {
+    var l = String(v || "").split(/\r?\n/).filter(function (x) { return x.trim(); })[0] || "";
+    return l.replace(/^#+\s*/, "").slice(0, 40);
+  }
+  function histRender() {
+    var list = document.getElementById("fx-history-list");
+    if (!list) return;
+    list.innerHTML = "";
+    if (hist.length <= 1) {
+      list.innerHTML = '<li class="muted">还没有可恢复的历史：继续编辑会自动记录（最多 30 条）</li>';
+      return;
+    }
+    for (var i = hist.length - 1; i >= 0; i--) {
+      var h = hist[i];
+      var li = document.createElement("li");
+      li.className = "fx-history__item";
+      var main = document.createElement("div");
+      main.className = "fx-history__main";
+      var time = document.createElement("b");
+      time.textContent = histTime(h.t);
+      var meta = document.createElement("span");
+      meta.className = "muted";
+      meta.textContent = "正文 " + String(h.v || "").replace(/\s/g, "").length + " 字 · " + histFirstLine(h.v);
+      main.appendChild(time);
+      main.appendChild(meta);
+      var btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "btn btn--sm" + (i === hist.length - 1 ? " btn--ghost" : "");
+      btn.setAttribute("data-history-restore", String(i));
+      btn.textContent = i === hist.length - 1 ? "当前" : "恢复";
+      btn.disabled = i === hist.length - 1;
+      li.appendChild(main);
+      li.appendChild(btn);
+      list.appendChild(li);
+    }
+  }
+  var histDlg = document.getElementById("fx-history");
+  document.addEventListener("click", function (e) {
+    if (e.target.closest("[data-history-open]")) {
+      e.preventDefault();
+      histRender();
+      if (histDlg) histDlg.showModal();
+      return;
+    }
+    if (e.target.closest("[data-history-close]")) { if (histDlg) histDlg.close(); return; }
+    var rb = e.target.closest("[data-history-restore]");
+    if (rb && ta) {
+      var idx = Number(rb.getAttribute("data-history-restore"));
+      var h = hist[idx];
+      if (!h) return;
+      histSave(true);
+      ta.value = h.v;
+      ta.dispatchEvent(new Event("input", { bubbles: true }));
+      if (typeof renderToc === "function") renderToc();
+      if (typeof refreshUploadChips === "function") refreshUploadChips();
+      if (histDlg) histDlg.close();
+      note("已恢复到 " + histTime(h.t) + " 的内容");
+    }
+  });
+  if (histDlg) histDlg.addEventListener("click", function (e) { if (e.target === histDlg) histDlg.close(); });
 
   /* ---------------- 专注模式：只留正文，隐藏侧栏 / 检查清单 / 写作引导 ----------------
      状态存 localStorage；F 切换，Esc 退出；对话框打开时不抢 Esc。 */

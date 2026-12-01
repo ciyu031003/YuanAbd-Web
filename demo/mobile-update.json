@@ -1,20 +1,25 @@
 {
-  "versionName": "2.8.9",
-  "versionCode": 136,
-  "apkUrl": "https://learn.yuanabd.cn/download/learn-workbench-v2.8.9.apk",
-  "sizeBytes": 84254514,
-  "sha256": "b8f06c970e0bcf2d0acb81bc54041a908ed2a8c980b146ed3367789e9082f4ee",
+  "versionName": "2.9.0",
+  "versionCode": 137,
+  "apkUrl": "https://learn.yuanabd.cn/download/learn-workbench-v2.9.0.apk",
+  "sizeBytes": 84352866,
+  "sha256": "66c76530baf0b584fe9e337b4e08ccd5717f59c140b0b023560c467bacff1e74",
   "releaseNotes": [
-    "v2.8.9",
-    "· 新增「健康基线」：按身高、体重、年龄、性别与活动量推算 BMR / TDEE，给出每日热量、蛋白质、碳水、脂肪目标",
-    "· 睡眠升级为六维综合判定（时长 / 效率 / 分期 / 规律 / 睡眠债 / 夜醒），不足 5 晚只提示积累、不下结论",
-    "· 满 7 天或 28 天有效数据后，自动识别蛋白偏低、睡眠不足、作息不规律，并支持早睡 / 补蛋白本地提醒",
-    "· 睡眠目标跟随个人设置，成长页、饮食页、睡眠页的目标与进度同步刷新",
-    "· 修复睡眠新增/编辑切到无记录日期时会把原记录「挪走」；成长页快捷记录直达新增页",
-    "· 所有建议仅作生活方式参考，不构成医疗诊断"
+    "v2.9.0",
+    "· 新增 AI 拍照识别：睡眠截图 / 饮食图片识别后回填到可编辑表单，确认后再保存",
+    "· 移动端「我的」新增「API 接入」：支持填写 OpenAI 兼容 Base URL、模型与 API Key",
+    "· Web「设置」新增「API 接入」卡：可直接保存到当前浏览器，按账号隔离",
+    "· 密钥只保存在本机：移动端 SecureStore、Web localStorage，不上传学习工作台服务器，不进数据库或云同步",
+    "· 408 刷卡短题改为题干垂直居中，长题仍可滚动查看",
+    "· 招聘爬虫恢复猎聘移动站与 51job 列表 / 详情抓取，职位描述与任职要求可回填岗位长卡",
+    "· 证书页按 V12 视觉回归：统计头、分组列表与证书详情主视觉",
+    "· 学习页新增「今日动量」：25 分钟目标、连续天数、到期复习 / 今日任务 / 408 三选一推荐",
+    "· 408 专区新增今日冲刺卡：10 张日目标、到期 / 新卡、正确率与连续天数",
+    "· 职业页新增「领域能力盘点」：按目标岗位拆学习模块，优势 / 待补一目了然，可单项或整模块加入今日计划",
+    "· 学习动量与职业能力盘点视觉升级：按目标岗位展示相关优势、模块序号与中文技能分类，并修复任务行在减少动态环境下不可见的问题"
   ],
-  "publishedAt": "2026-11-27T22:01:24.825Z",
+  "publishedAt": "2026-12-01T20:25:23.367Z",
   "rolloutPercent": 100,
   "minSupportedVersionCode": 60,
-  "signature": "fD4FaGH2ltMasLSOIM-T10l4zkWzxrp6hBPY0jIqLByu-IBgfokHnuSw47Gh3nx9Jk7mqswW40FDSebXe2p6Bg"
+  "signature": "JEwVHUUsMV483P9lnEVD9NOQUF8ERnl_BKF1ozb4sdNvqFMEAqjCd1-fKVoV3JYfGqm7U19otRb0Wz99obepDQ"
 }

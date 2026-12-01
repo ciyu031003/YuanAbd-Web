@@ -60,6 +60,13 @@ async function step(id, name, detail) {
 async function execute(id) {
   const steps = [];
   const log = [];
+  /* 任务可能由「文章发布」或「手动发布」触发：手动发布没有 slug，
+     之前直接引用未定义变量导致每次发布日志里都有「slug is not defined」。 */
+  let slug = null;
+  try {
+    const jr = await db.query("SELECT slug FROM publish_jobs WHERE id=$1", [id]);
+    slug = (jr.rows[0] && jr.rows[0].slug) || null;
+  } catch (e) { slug = null; }
   const fail = async function (stage, detail) {
     await db.query("UPDATE publish_jobs SET status='failed', error=$2, log=$3, finished_at=now() WHERE id=$1",
       [id, stage + "：" + String(detail).slice(0, 800), log.join("\n").slice(0, 20000)]);

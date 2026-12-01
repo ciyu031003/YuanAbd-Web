@@ -803,6 +803,13 @@ test("第九轮：专注大纲、编辑历史、图片压缩、公式行号", fu
   const build = require(path.join(__dirname, "..", "..", "build-fix.cjs"));
   const bad = build.mdToHtml("## A\n\n第一段。\n\n行内 $\\frac{a$ 错误。\n");
   assert.match(bad, /公式语法错误（第 5 行）/, "公式错误应带行号");
+  /* 多小节文章：行号必须是整篇文档的行号，而不是小节内的相对行号 */
+  const longMd = ["## 一句话结论", "", "结论。", "", "## 30 秒快速排查", "", "1. A", "2. B", "",
+    "## 分步骤", "", "### 步骤 1", "", "内容。", "", "## 更新日志", "", "| 日期 | 版本 |", "|---|---|",
+    "| 2026-12-01 | 1.0 |", "", "行内错误 $\\frac{a$。", ""].join("\n");
+  const longPage = build.renderArticle({ title: "T", slug: "t", domain: "net-basic", category: "net-nowifi",
+    os: ["Windows"], difficulty: "入门", time: "10 分钟", risk: "安全", updated: "2026-12-01", related: [] }, longMd);
+  assert.match(longPage, /公式语法错误（第 \d{2} 行）/, "多小节文章的行号应是全文行号");
 
   const h = require(path.join(__dirname, "..", "src", "http.cjs"));
   const headers = h.securityHeaders();

@@ -259,7 +259,18 @@ function inline(s, lineNo) {
   return t;
 }
 
+/* 公式错误提示需要「整篇文档」的行号：renderDoc 按 ## 拆段后分别渲染，
+   用 _lineBase 记住当前段落在原文中的起始行偏移。 */
+var _lineBase = 0;
+function mdAt(md, base) {
+  var prev = _lineBase;
+  _lineBase = base || 0;
+  try { return mdToHtml(md); }
+  finally { _lineBase = prev; }
+}
+
 function mdToHtml(md) {
+  var base = _lineBase;
   const lines = md.replace(/\r\n/g, "\n").split("\n");
   const out = [];
   let i = 0;
@@ -307,7 +318,7 @@ function mdToHtml(md) {
       } else {
         tex = tex.replace(/\$\$\s*$/, "");
       }
-      const html = renderMath(tex, true, startLine);
+      const html = renderMath(tex, true, base + startLine);
       if (html) out.push('<div class="fx-math fx-math--block">' + html + "</div>");
       else out.push("<p>" + esc(tex.trim()) + "</p>");
       continue;
@@ -333,8 +344,8 @@ function mdToHtml(md) {
     if (h) {
       const lvl = Math.min(h[1].length + 1, 4);
       const txt = h[2].trim();
-      if (lvl <= 3) out.push("<h" + lvl + ' class="fx-h' + lvl + '" id="' + slugify(txt) + '">' + inline(txt, i) + "</h" + lvl + ">");
-      else out.push('<h3 class="fx-h3" style="font-size:16.5px">' + inline(txt, i) + "</h3>");
+      if (lvl <= 3) out.push("<h" + lvl + ' class="fx-h' + lvl + '" id="' + slugify(txt) + '">' + inline(txt, base + i) + "</h" + lvl + ">");
+      else out.push('<h3 class="fx-h3" style="font-size:16.5px">' + inline(txt, base + i) + "</h3>");
       i++;
       continue;
     }
@@ -345,7 +356,7 @@ function mdToHtml(md) {
         let txt = lines[i].replace(/^\s*\d+[.)]\s+/, "");
         i++;
         while (i < lines.length && /^\s{2,}\S/.test(lines[i]) && !/^\s*\d+[.)]\s+/.test(lines[i])) { txt += " " + lines[i].trim(); i++; }
-        items.push("<li>" + inline(txt, itemLine) + "</li>");
+        items.push("<li>" + inline(txt, base + itemLine) + "</li>");
       }
       out.push('<ol class="fx-ol">' + items.join("") + "</ol>");
       continue;
@@ -360,8 +371,8 @@ function mdToHtml(md) {
         const m = txt.match(/^\[([ xX])\]\s*(.*)$/);   // 任务清单：- [ ] / - [x]
         if (m) {
           const on = m[1].toLowerCase() === "x";
-          checks.push('<li class="fx-check' + (on ? " is-on" : "") + '"><span class="fx-check__box" aria-hidden="true">' + (on ? siteIcon("check", 11) : "") + "</span>" + inline(m[2]) + "</li>");
-        } else items.push("<li>" + inline(txt, itemLine) + "</li>");
+          checks.push('<li class="fx-check' + (on ? " is-on" : "") + '"><span class="fx-check__box" aria-hidden="true">' + (on ? siteIcon("check", 11) : "") + "</span>" + inline(m[2], base + itemLine) + "</li>");
+        } else items.push("<li>" + inline(txt, base + itemLine) + "</li>");
       }
       if (items.length) out.push('<ul class="fx-ul">' + items.join("") + "</ul>");
       if (checks.length) out.push('<ul class="fx-checklist">' + checks.join("") + "</ul>");
@@ -373,7 +384,7 @@ function mdToHtml(md) {
       i++;
       let cap = "";
       if (i < lines.length && lines[i].trim() && !/^(#{1,4}\s|\s*[-*+]\s|\s*\d+[.)]\s|\s*>|\s*\||\s*!\[)/.test(lines[i])) {
-        cap = inline(lines[i].trim(), i);
+        cap = inline(lines[i].trim(), base + i);
         i++;
       }
       const credM = figSrc.match(/^([^\s]+)\s+"([^"]*)"$/);
@@ -392,7 +403,7 @@ function mdToHtml(md) {
     while (i < lines.length && lines[i].trim() &&
            !/^(#{1,4}\s|\s*[-*+]\s|\s*\d+[.)]\s|\s*>|\s*\||\s*!\[)/.test(lines[i]) &&
            !new RegExp("^\\s*" + BT + "{3,}").test(lines[i])) { buf.push(lines[i]); i++; }
-    out.push('<p class="fx-p">' + inline(buf.join(" "), paraLine) + "</p>");
+    out.push('<p class="fx-p">' + inline(buf.join(" "), base + paraLine) + "</p>");
   }
   return out.join("\n");
 }
@@ -647,14 +658,20 @@ function renderDoc(meta, body, forceReference) {
   /* 前言（第一个 ## 之前的文字，如风险提示 blockquote）不是小节。 */
   var preIdx = body.search(/^##\s+/m);
   var preamble = preIdx >= 0 ? body.slice(0, preIdx).trim() : "";
-  var preambleHtml = preamble ? '<div class="fx-preamble" data-reveal>' + mdToHtml(preamble) + "</div>" : "";
+  var preambleHtml = preamble ? '<div class="fx-preamble" data-reveal>' + mdAt(preamble, 0) + "</div>" : "";
   var sections = (preIdx >= 0 ? body.slice(preIdx) : body)
     .split(/^##\s+/m).filter(function (x) { return x.trim(); });
-  var blocks = {}, order = [];
-  sections.forEach(function (sec) {
+  var blocks = {}, order = [], blockLine = {};
+  /* 记录每个小节在原文里的起始行（0-based），供公式错误行号使用 */
+  var allSections = (preIdx >= 0 ? body.slice(preIdx) : body).split(/^##\s+/m);
+  var lineCursor = preIdx >= 0 ? body.slice(0, preIdx).split("\n").length - 1 : 0;
+  allSections.forEach(function (sec) {
+    if (!sec.trim()) { lineCursor += sec.split("\n").length; return; }
     var nl = sec.indexOf("\n");
     var name = (nl >= 0 ? sec.slice(0, nl) : sec).trim();
     blocks[name] = nl >= 0 ? sec.slice(nl + 1) : "";
+    blockLine[name] = lineCursor + (nl >= 0 ? 1 : 0);
+    lineCursor += sec.split("\n").length;
     order.push(name);
   });
 
@@ -671,7 +688,7 @@ function renderDoc(meta, body, forceReference) {
 
   var tocItem = function (n) { return '<li><a href="#' + slugify(n) + '">' + esc(n) + "</a></li>"; };
   var sectionHtml = function (n) {
-    return '<section data-reveal><h2 class="fx-h2" id="' + slugify(n) + '">' + esc(n) + "</h2>" + mdToHtml(blocks[n]) + "</section>";
+    return '<section data-reveal><h2 class="fx-h2" id="' + slugify(n) + '">' + esc(n) + "</h2>" + mdAt(blocks[n], blockLine[n] || 0) + "</section>";
   };
 
   var desc = "", tocLinks = "", bodyHtml = "", feedbackHtml = "", relRaw = [], stepMd = "";
@@ -710,12 +727,12 @@ function renderDoc(meta, body, forceReference) {
     bodyHtml = [
       preambleHtml,
       '<div class="fx-refbox" data-reveal>' + siteIcon("library", 16) + ' 本文是<b>参考资料</b>：处理方法整理自团队 SOP 与官方文档，原始链接在文末「原始 SOP」保留，可点击核对。</div>',
-      overview ? '<div class="fx-conclusion" data-reveal><h2 id="' + slugify("快速概览") + '">📄 快速概览</h2>' + mdToHtml(overview) + "</div>" : "",
-      who ? '<section data-reveal><h2 class="fx-h2" id="' + slugify("适用对象") + '">适用对象</h2>' + mdToHtml(who) + "</section>" : "",
-      risks ? '<section data-reveal><h2 class="fx-h2" id="' + slugify("风险提示") + '">风险提示</h2>' + mdToHtml(risks) + "</section>" : "",
+      overview ? '<div class="fx-conclusion" data-reveal><h2 id="' + slugify("快速概览") + '">📄 快速概览</h2>' + mdAt(overview, blockLine[overviewNames[0]] || 0) + "</div>" : "",
+      who ? '<section data-reveal><h2 class="fx-h2" id="' + slugify("适用对象") + '">适用对象</h2>' + mdAt(who, blockLine[whoNames[0]] || 0) + "</section>" : "",
+      risks ? '<section data-reveal><h2 class="fx-h2" id="' + slugify("风险提示") + '">风险提示</h2>' + mdAt(risks, blockLine[riskNames[0]] || 0) + "</section>" : "",
       stepMd ? CONNECTOR + '<section data-reveal><h2 class="fx-h2" id="' + slugify("分步骤") + '">分步骤</h2><p class="fx-section-note">手册步骤较多，建议勾选完成标记：进度只保存在本机浏览器，刷新后仍在。</p><ol class="fx-steps">' + renderSteps(stepMd) + "</ol></section>" : "",
       rest.map(sectionHtml).join("\n"),
-      originMd ? '<section data-reveal><h2 class="fx-h2" id="' + slugify("原始 SOP") + '">原始 SOP（原文链接）</h2>' + mdToHtml(originMd) + "</section>" : "",
+      originMd ? '<section data-reveal><h2 class="fx-h2" id="' + slugify("原始 SOP") + '">原始 SOP（原文链接）</h2>' + mdAt(originMd, blockLine[originNames[0]] || 0) + "</section>" : "",
       sourcesHtml ? '<section data-reveal><h2 class="fx-h2" id="' + slugify("来源") + '">来源</h2>' + sourcesHtml + "</section>" : ""
     ].join("\n");
 
@@ -745,8 +762,11 @@ function renderDoc(meta, body, forceReference) {
     var middleRest = restG.filter(function (n) {
       return LEADING_SECTIONS.indexOf(n) < 0 && TRAILING_SECTIONS.indexOf(n) < 0;
     });
-    var quickItems = quickfix.split(/\n/).filter(function (l) { return /^\s*(\d+[.)]|[-*+])\s+/.test(l); })
-      .map(function (l) { return "<li>" + inline(l.replace(/^\s*(\d+[.)]|[-*+])\s+/, "")) + "</li>"; });
+    var quickBase = blockLine["30 秒快速排查"] || 0;
+    var quickItems = quickfix.split(/\n/).map(function (l, qi) {
+      if (!/^\s*(\d+[.)]|[-*+])\s+/.test(l)) return "";
+      return "<li>" + inline(l.replace(/^\s*(\d+[.)]|[-*+])\s+/, ""), quickBase + qi) + "</li>";
+    }).filter(Boolean);
     relRaw = (Array.isArray(meta.related) ? meta.related : [meta.related]).filter(Boolean).slice(0, 4);
     desc = String(conclusion).replace(new RegExp("[#*>" + BT + "]", "g"), "").replace(/\s+/g, " ").trim().slice(0, 110);
 
@@ -760,7 +780,7 @@ function renderDoc(meta, body, forceReference) {
 
     bodyHtml = joinBlocks([
       preambleHtml,
-      '<div class="fx-conclusion" data-reveal><h2 id="' + slugify("一句话结论") + '">' + siteIcon("lightbulb", 20) + " 一句话结论</h2>" + mdToHtml(conclusion) + "</div>",
+      '<div class="fx-conclusion" data-reveal><h2 id="' + slugify("一句话结论") + '">' + siteIcon("lightbulb", 20) + " 一句话结论</h2>" + mdAt(conclusion, blockLine["一句话结论"] || 0) + "</div>",
       quickItems.length ? '<div class="fx-quickfix" data-reveal><h2 id="' + slugify("30 秒快速排查") + '">' + siteIcon("clock", 20) + " 30 秒快速排查（先试这个）</h2><ol>" + quickItems.join("") + "</ol></div>" : "",
       batfixHtml,
       CONNECTOR,

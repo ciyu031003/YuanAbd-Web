@@ -1,18 +1,18 @@
 {
-  "versionName": "2.9.2",
-  "versionCode": 139,
-  "apkUrl": "https://learn.yuanabd.cn/download/learn-workbench-v2.9.2.apk",
-  "sizeBytes": 84360294,
-  "sha256": "80302ba77c6e4624fa609d3e0043e690e0f60b66a2980d5b90b344612b79cd49",
+  "versionName": "2.9.3",
+  "versionCode": 140,
+  "apkUrl": "https://learn.yuanabd.cn/download/learn-workbench-v2.9.3.apk",
+  "sizeBytes": 84397434,
+  "sha256": "d3b99c5fd7ed62a1f490559d1902a5f277edea38625cca361f34f8fb5acda7a6",
   "releaseNotes": [
-    "API 接入支持 OpenAI / DeepSeek / 千问 / 智谱 / Kimi 等服务商预设，选择后自动填 Base URL 与默认模型，密钥仍只存本机",
-    "岗位卡组加宽加高，职位内容可独立滚动，「一键投递」固定在底部操作栏，不再被卡片边缘裁切",
-    "408 知识点刷卡改为固定圆润外框：切换时只有内部卡片滑出/换入，外框保持不动",
-    "职业首页新增岗位卡组主行动卡，汇总待看、已收藏与方向匹配；岗位候选、能力补齐与周复盘层级更清晰",
-    "API 首次配置必须填写密钥并校验 Base URL，避免出现「提示已保存但仍未配置」的假成功"
+    "408 专区新增「学习法」：预习 → 基础练 → 错因复盘 → 间隔复习，按真实刷卡与套卷记录推荐下一步",
+    "精读阅读页新增「读完先别走」，读后立刻进入本学科刷卡，并可直接查看学习法",
+    "套卷交卷页新增复盘三问，串联错题本与 408 复盘学习法",
+    "移除 408 知识体系底部重复的旧「讲义阅读」入口，修复进入后显示“没有找到这个学习章节”的空页",
+    "学习方式升级为 2×2 大卡布局；学习法可一键加入今日计划，刷卡支持直接进入易错本"
   ],
-  "publishedAt": "2026-12-02T16:37:33.312Z",
+  "publishedAt": "2026-12-02T17:03:01.595Z",
   "rolloutPercent": 100,
   "minSupportedVersionCode": 60,
-  "signature": "G77WDeGhlx6MvFHFO7I92nKTlzqzw8X8zjjegP5T0lTDTSbr_QZ6SjnyYNgBLh-2PY_C-8B0JwPKtiazUAkFDw"
+  "signature": "dR5Sb3WR5OaI3eyzR7axGP1oiecmW0JAmV9N-gGdcVv2BkOzq7q7JPbf2dPqDXkbYPsuv3KinNy7aLH799xmBg"
 }

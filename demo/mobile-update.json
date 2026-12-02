@@ -1,25 +1,17 @@
 {
-  "versionName": "2.9.0",
-  "versionCode": 137,
-  "apkUrl": "https://learn.yuanabd.cn/download/learn-workbench-v2.9.0.apk",
-  "sizeBytes": 84352866,
-  "sha256": "66c76530baf0b584fe9e337b4e08ccd5717f59c140b0b023560c467bacff1e74",
+  "versionName": "2.9.1",
+  "versionCode": 138,
+  "apkUrl": "https://learn.yuanabd.cn/download/learn-workbench-v2.9.1.apk",
+  "sizeBytes": 84365046,
+  "sha256": "779eed793825d3fc52b2acaebe6bab566c9c6ce4f61bf884952d1ca5704f784a",
   "releaseNotes": [
-    "v2.9.0",
-    "· 新增 AI 拍照识别：睡眠截图 / 饮食图片识别后回填到可编辑表单，确认后再保存",
-    "· 移动端「我的」新增「API 接入」：支持填写 OpenAI 兼容 Base URL、模型与 API Key",
-    "· Web「设置」新增「API 接入」卡：可直接保存到当前浏览器，按账号隔离",
-    "· 密钥只保存在本机：移动端 SecureStore、Web localStorage，不上传学习工作台服务器，不进数据库或云同步",
-    "· 408 刷卡短题改为题干垂直居中，长题仍可滚动查看",
-    "· 招聘爬虫恢复猎聘移动站与 51job 列表 / 详情抓取，职位描述与任职要求可回填岗位长卡",
-    "· 证书页按 V12 视觉回归：统计头、分组列表与证书详情主视觉",
-    "· 学习页新增「今日动量」：25 分钟目标、连续天数、到期复习 / 今日任务 / 408 三选一推荐",
-    "· 408 专区新增今日冲刺卡：10 张日目标、到期 / 新卡、正确率与连续天数",
-    "· 职业页新增「领域能力盘点」：按目标岗位拆学习模块，优势 / 待补一目了然，可单项或整模块加入今日计划",
-    "· 学习动量与职业能力盘点视觉升级：按目标岗位展示相关优势、模块序号与中文技能分类，并修复任务行在减少动态环境下不可见的问题"
+    "API 接入支持 OpenAI / DeepSeek / 千问 / 智谱 / Kimi 等服务商预设，选择后自动填 Base URL 与默认模型，密钥仍只存本机",
+    "岗位卡组加宽加高，职位内容可独立滚动，「一键投递」固定在底部操作栏，不再被卡片边缘裁切",
+    "408 知识点刷卡改为固定圆润外框：切换时只有内部卡片滑出/换入，外框保持不动",
+    "职业首页新增岗位卡组主行动卡，汇总待看、已收藏与方向匹配；岗位候选、能力补齐与周复盘层级更清晰"
   ],
-  "publishedAt": "2026-12-01T20:25:23.367Z",
+  "publishedAt": "2026-12-02T16:08:14.220Z",
   "rolloutPercent": 100,
   "minSupportedVersionCode": 60,
-  "signature": "JEwVHUUsMV483P9lnEVD9NOQUF8ERnl_BKF1ozb4sdNvqFMEAqjCd1-fKVoV3JYfGqm7U19otRb0Wz99obepDQ"
+  "signature": "uYdgq0Ci3a6knRYDQnKR_ZCUyO-RYGPHOxneJKSdp1VUZ92Lvq3I_MxC79YThaCqjZpOzDdugstehGF2cYmTAw"
 }

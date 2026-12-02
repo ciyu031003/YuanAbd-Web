@@ -1,19 +1,19 @@
 {
-  "versionName": "2.9.4",
-  "versionCode": 141,
-  "apkUrl": "https://learn.yuanabd.cn/download/learn-workbench-v2.9.4.apk",
-  "sizeBytes": 84411018,
-  "sha256": "dcdeb477b16680f985c8455530c8ea94c9894ae417600f8b613f51399bb8601a",
+  "versionName": "2.9.5",
+  "versionCode": 142,
+  "apkUrl": "https://learn.yuanabd.cn/download/learn-workbench-v2.9.5.apk",
+  "sizeBytes": 84428042,
+  "sha256": "c0a4c554fc3948501734945881d17496e2237dc46efa942e7333e988d8c74d65",
   "releaseNotes": [
-    "408 学习机制升级",
-    "1. 学习法新增「今日四步」清单：预习 → 基础练 → 错因复盘 → 间隔复习，可勾选，刷卡数据达标会自动打勾。",
-    "2. 刷卡评「忘记 / 模糊」后可就地选择四类错因（概念 / 记忆 / 计算 / 审题），学习法页新增今日错因分布与易错本入口。",
-    "3. 统一刷卡口径：每日目标 10 张，一轮队列最多 20 张，不再各说各话。",
-    "4. 修复 408 精读旧入口报「没有找到学习章节」：408 专区只保留「知识精读」最新入口。",
-    "5. Web 端修复中屏导航断点与时间显示，和移动端共用同一套东八区口径。"
+    "成长数据看板全新升级：今日状态四环（习惯 / 饮水 / 运动 / 饮食）+ 状态分一屏看清",
+    "新增本周一致性：近 7 天饮水完成度与饮食记录，一眼看出节奏断在哪天",
+    "新增「下一步建议」：按真实记录提示最该补的一项，并直达习惯 / 饮水 / 训练 / 饮食",
+    "趋势区重做：体重曲线、饮食热量柱图、训练 / 睡眠 / 饮水环统一成一套卡片",
+    "修复系统「减弱动态效果」下数据看板下半页空白的问题",
+    "今日记录与更多入口保留，加载骨架与空数据提示同步优化"
   ],
-  "publishedAt": "2026-12-02T19:02:53.040Z",
+  "publishedAt": "2026-12-02T19:51:32.906Z",
   "rolloutPercent": 100,
   "minSupportedVersionCode": 60,
-  "signature": "tQSYwY3yDbjNmt8oPMIY1ERDzpSx-O9sj_GxTJPXxjTrN2gHo1ezaLaFpPOwyMki0mLPNZ9GsEcBGgQWf7esBg"
+  "signature": "Y-BZT1cy53lVwpGtpYW7GLlT5KkFjZoiZloa0n9KX7SgMK7uPUyjSvZ1KdhEwjzXzT12ipASHidE34HxQkYzDQ"
 }

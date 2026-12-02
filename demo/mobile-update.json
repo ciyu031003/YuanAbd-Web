@@ -1,17 +1,18 @@
 {
-  "versionName": "2.9.1",
-  "versionCode": 138,
-  "apkUrl": "https://learn.yuanabd.cn/download/learn-workbench-v2.9.1.apk",
-  "sizeBytes": 84365046,
-  "sha256": "779eed793825d3fc52b2acaebe6bab566c9c6ce4f61bf884952d1ca5704f784a",
+  "versionName": "2.9.2",
+  "versionCode": 139,
+  "apkUrl": "https://learn.yuanabd.cn/download/learn-workbench-v2.9.2.apk",
+  "sizeBytes": 84360294,
+  "sha256": "80302ba77c6e4624fa609d3e0043e690e0f60b66a2980d5b90b344612b79cd49",
   "releaseNotes": [
     "API 接入支持 OpenAI / DeepSeek / 千问 / 智谱 / Kimi 等服务商预设，选择后自动填 Base URL 与默认模型，密钥仍只存本机",
     "岗位卡组加宽加高，职位内容可独立滚动，「一键投递」固定在底部操作栏，不再被卡片边缘裁切",
     "408 知识点刷卡改为固定圆润外框：切换时只有内部卡片滑出/换入，外框保持不动",
-    "职业首页新增岗位卡组主行动卡，汇总待看、已收藏与方向匹配；岗位候选、能力补齐与周复盘层级更清晰"
+    "职业首页新增岗位卡组主行动卡，汇总待看、已收藏与方向匹配；岗位候选、能力补齐与周复盘层级更清晰",
+    "API 首次配置必须填写密钥并校验 Base URL，避免出现「提示已保存但仍未配置」的假成功"
   ],
-  "publishedAt": "2026-12-02T16:08:14.220Z",
+  "publishedAt": "2026-12-02T16:37:33.312Z",
   "rolloutPercent": 100,
   "minSupportedVersionCode": 60,
-  "signature": "uYdgq0Ci3a6knRYDQnKR_ZCUyO-RYGPHOxneJKSdp1VUZ92Lvq3I_MxC79YThaCqjZpOzDdugstehGF2cYmTAw"
+  "signature": "G77WDeGhlx6MvFHFO7I92nKTlzqzw8X8zjjegP5T0lTDTSbr_QZ6SjnyYNgBLh-2PY_C-8B0JwPKtiazUAkFDw"
 }
